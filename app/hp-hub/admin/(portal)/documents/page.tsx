@@ -75,6 +75,9 @@ export default async function DocumentsAdminPage({ searchParams }: { searchParam
                 Import CSV
               </Link>
             )}
+            <Link href="/hp-hub/admin/documents/new#upload" className={btnSecondary}>
+              Upload documents
+            </Link>
             <Link href="/hp-hub/admin/documents/new" className={btnPrimary}>
               Add document
             </Link>

@@ -1,11 +1,15 @@
+import BulkUploader from "@/components/hp-hub/admin/BulkUploader";
 import DocumentForm, { type DocumentFormValues } from "@/components/hp-hub/admin/DocumentForm";
 import { PageHeader, Flash } from "@/components/hp-hub/admin/ui";
 import { prisma } from "@/lib/prisma";
 import { requireHpPage } from "@/lib/hp-hub/auth";
 import { taxonomyOptions, uploadConfig } from "@/lib/hp-hub/admin/options";
 import { can } from "@/lib/hp-hub/permissions";
+import { ADMIN_ACCEPT, ADMIN_MAX_BYTES, ADMIN_MIME_TYPES } from "@/lib/hp-hub/files";
 
 export const metadata = { title: "Add document" };
+// Reading uploaded files to auto-fill drafts can take a while for large PDFs.
+export const maxDuration = 60;
 
 type SP = {
   from?: string;
@@ -100,6 +104,10 @@ export default async function NewDocumentPage({ searchParams }: { searchParams: 
     }
   }
 
+  const upload = uploadConfig("documents");
+  // Bulk upload is offered for a fresh record, not when continuing from a submission or a search result.
+  const showBulk = !!upload && !fromSubmission && sp.via !== "discover" && !sp.from;
+
   return (
     <div className="max-w-4xl">
       <PageHeader
@@ -108,12 +116,35 @@ export default async function NewDocumentPage({ searchParams }: { searchParams: 
         description="New records are saved as drafts. A Repository Administrator publishes them after review."
       />
       <Flash ok={sp.ok} />
+      {showBulk && upload && (
+        <>
+          <section id="upload" aria-labelledby="bulk-title" className="mb-10 scroll-mt-24">
+            <h2 id="bulk-title" className="text-lg font-bold text-brand-navy">
+              Upload documents
+            </h2>
+            <p className="text-sm text-brand-muted mt-1 mb-4">
+              Add one file or many at once. Each file becomes a draft with its title, year, country, publisher, type, themes and summary filled in from
+              the document wherever it can find them. Check each draft and complete its rights before submitting it for review.
+            </p>
+            <BulkUploader
+              prefix={upload.prefix}
+              access={upload.access}
+              allowedTypes={ADMIN_MIME_TYPES}
+              accept={ADMIN_ACCEPT}
+              maxBytes={ADMIN_MAX_BYTES}
+              countries={options.countries}
+            />
+          </section>
+          <h2 className="text-lg font-bold text-brand-navy">Or catalogue one document by hand</h2>
+          <p className="text-sm text-brand-muted mt-1 mb-4">For records without a file (an external link), or to enter every detail yourself.</p>
+        </>
+      )}
       <DocumentForm
         values={values}
         {...options}
         canVerify={can(actor.role, "document.verify")}
         canFeature={can(actor.role, "document.publish")}
-        upload={uploadConfig("documents")}
+        upload={upload}
         fromSubmission={fromSubmission}
       />
     </div>
