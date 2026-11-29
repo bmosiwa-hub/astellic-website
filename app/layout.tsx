@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import Header from "@/components/Header";
-import HubHeader from "@/components/hp-hub/HubHeader";
+import SiteHeader from "@/components/SiteHeader";
 import Footer from "@/components/Footer";
 import CookieBanner from "@/components/CookieBanner";
 import { headers } from "next/headers";
@@ -35,13 +34,12 @@ export default async function RootLayout({
   // HP-Hub's admin portal has its own shell; the public HP-Hub pages use the site chrome.
   const isHpAdmin = pathname.startsWith("/hp-hub/admin");
   const isStandalone = isFinance || isHerVoice || isHpAdmin;
-  // Public HP-Hub pages get their own slim header (HP-Hub home + main site).
-  const isHpPublic = !isHpAdmin && (pathname === "/hp-hub" || pathname.startsWith("/hp-hub/"));
 
   return (
     <html lang="en">
       <body className={isFinance ? "flex min-h-screen bg-gray-50" : isHerVoice ? "min-h-screen" : "flex flex-col min-h-screen"}>
-        {!isStandalone && (isHpPublic ? <HubHeader pathname={pathname} /> : <Header />)}
+        {/* Chooses the HP-Hub or site header from the current page, in the browser. */}
+        {!isStandalone && <SiteHeader />}
         {isStandalone ? children : <main className="flex-1">{children}</main>}
         {!isStandalone && <Footer />}
         {!isStandalone && <CookieBanner />}
