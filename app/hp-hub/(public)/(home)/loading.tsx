@@ -7,11 +7,11 @@
 export default function HubHomeLoading() {
   return (
     <div role="status" aria-label="Loading the Health Policy Intelligence Hub">
-      <section className="bg-brand-navy px-4 sm:px-6 pt-10 pb-12 md:pt-16 md:pb-16">
+      <section className="bg-white border-b border-gray-200 px-4 sm:px-6 pt-10 pb-12 md:pt-16 md:pb-16">
         <div className="max-w-3xl mx-auto flex flex-col items-center animate-pulse">
-          <div className="h-10 w-full max-w-xl bg-white/15 rounded mb-4" />
-          <div className="h-5 w-full max-w-2xl bg-white/10 rounded mb-2" />
-          <div className="h-5 w-full max-w-lg bg-white/10 rounded" />
+          <div className="h-10 w-full max-w-xl bg-gray-200 rounded mb-4" />
+          <div className="h-5 w-full max-w-2xl bg-gray-100 rounded mb-2" />
+          <div className="h-5 w-full max-w-lg bg-gray-100 rounded" />
         </div>
       </section>
       <div className="px-4 sm:px-6 py-12">

@@ -54,10 +54,10 @@ export default async function HpHubHome() {
   return (
     <>
       {/* ── A. Hero ─────────────────────────────────────────────────────────── */}
-      <section className="bg-brand-navy text-white px-4 sm:px-6 pt-10 pb-12 md:pt-16 md:pb-16">
+      <section className="bg-white border-b border-gray-200 px-4 sm:px-6 pt-10 pb-12 md:pt-16 md:pb-16">
         <div className="max-w-3xl mx-auto text-center">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight mb-3">Health Policy Intelligence Hub</h1>
-          <p className="text-gray-200 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight mb-3 text-brand-gold">Health Policy Intelligence Hub</h1>
+          <p className="text-brand-navy text-base sm:text-lg leading-relaxed max-w-2xl mx-auto">
             Welcome to HP-Hub! Here you can find health policy evidence, explore what it means, ask questions that matter to
             you, and discover insights to inform your work.
           </p>
