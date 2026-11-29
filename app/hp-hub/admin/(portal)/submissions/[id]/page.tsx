@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import RejectSubmissionButton from "@/components/hp-hub/admin/RejectSubmissionButton";
 import { PageHeader, Panel, Pill, STATUS_TONE, fmtDate, Flash, btnPrimary, btnSecondary, inputCls, textareaCls } from "@/components/hp-hub/admin/ui";
 import { prisma } from "@/lib/prisma";
 import { requireHpPage } from "@/lib/hp-hub/auth";
@@ -97,6 +98,14 @@ export default async function SubmissionPage({ params, searchParams }: { params:
                   <input type="hidden" name="id" value={s.id} />
                   <button className={`${btnSecondary} w-full`}>Add to Missing Documents tracker</button>
                 </form>
+                {(s.status === "NEW" || s.status === "IN_REVIEW") && (
+                  <RejectSubmissionButton
+                    id={s.id}
+                    title={s.title}
+                    back="detail"
+                    className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded border border-red-300 bg-white text-red-700 text-sm font-semibold hover:bg-red-50 w-full"
+                  />
+                )}
               </div>
             )}
           </Panel>

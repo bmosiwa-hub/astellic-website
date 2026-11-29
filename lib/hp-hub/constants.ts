@@ -134,6 +134,27 @@ export const SUBMISSION_LABELS = {
   DUPLICATE: "Duplicate",
 } as const;
 
+/**
+ * Reasons offered when rejecting a public submission. "already-in-hub" marks
+ * the submission as a duplicate; the rest mark it rejected. The chosen
+ * reason (and any note) is kept in the submission's review notes.
+ */
+export const REJECTION_REASONS = [
+  { value: "already-in-hub", label: "Already in HP-Hub", status: "DUPLICATE" },
+  { value: "already-tracked", label: "Already in the Missing Documents tracker", status: "DUPLICATE" },
+  { value: "out-of-scope", label: "Not a health policy or evidence document", status: "REJECTED" },
+  { value: "country", label: "Outside the countries HP-Hub covers", status: "REJECTED" },
+  { value: "unidentifiable", label: "Not enough information to identify the document", status: "REJECTED" },
+  { value: "unavailable", label: "Source or file can't be accessed", status: "REJECTED" },
+  { value: "not-authoritative", label: "Not an official or final version", status: "REJECTED" },
+  { value: "superseded", label: "Outdated or superseded", status: "REJECTED" },
+  { value: "rights", label: "Can't be shared for rights or permission reasons", status: "REJECTED" },
+  { value: "spam", label: "Spam or inappropriate", status: "REJECTED" },
+  { value: "other", label: "Other (explain below)", status: "REJECTED" },
+] as const;
+
+export type RejectionReason = (typeof REJECTION_REASONS)[number]["value"];
+
 export const FEEDBACK_LABELS = {
   CORRECTION: "Correction",
   BROKEN_LINK: "Broken link",

@@ -138,6 +138,8 @@ export async function saveDocument(_prev: DocFormState, formData: FormData): Pro
         await hpAudit(actor, { action: "APPROVE", entityType: "HpSubmission", entityId: submission.id, detail: `Catalogued as document ${doc.id}` });
       }
       revalidatePath("/hp-hub/admin/documents");
+      // New drafts and accepted submissions change the admin menu's badge counts.
+      revalidatePath("/hp-hub/admin", "layout");
       savedId = doc.id;
     } else {
       const before = await auditSnapshot(existing.id);
