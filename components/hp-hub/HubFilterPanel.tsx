@@ -46,7 +46,17 @@ const heading = "text-xs font-bold uppercase tracking-[0.14em] text-brand-navy m
 const toOptions = (items: PanelItem[]) =>
   [...items].sort((a, b) => Number(b.count > 0) - Number(a.count > 0)).map((i) => ({ value: i.slug, label: i.name, count: i.count }));
 
-export default function HubFilterPanel({ data, idPrefix }: { data: FilterPanelData; idPrefix: string }) {
+export default function HubFilterPanel({
+  data,
+  idPrefix,
+  variant = "stack",
+}: {
+  data: FilterPanelData;
+  idPrefix: string;
+  /** "stack": one column (sidebar). "bar": a horizontal grid for a page section. */
+  variant?: "stack" | "bar";
+}) {
+  const bar = variant === "bar";
   const pathname = usePathname();
   const sp = useSearchParams();
   const all = (k: string) => sp.getAll(k).flatMap((v) => v.split(",")).filter(Boolean);
@@ -76,7 +86,7 @@ export default function HubFilterPanel({ data, idPrefix }: { data: FilterPanelDa
       method="get"
       role="search"
       aria-label="Search and filter documents"
-      className="space-y-5"
+      className={bar ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end" : "space-y-5"}
       onSubmit={(e) => {
         // Leave empty fields out of the URL so result links stay short.
         const els = Array.from(e.currentTarget.elements) as HTMLInputElement[];
@@ -84,7 +94,7 @@ export default function HubFilterPanel({ data, idPrefix }: { data: FilterPanelDa
         setTimeout(() => els.forEach((el) => (el.disabled = false)), 0);
       }}
     >
-      <div>
+      <div className={bar ? "sm:col-span-2" : undefined}>
         <label htmlFor={`${idPrefix}-q`} className={`${heading} block`}>
           Keywords
         </label>
@@ -92,10 +102,10 @@ export default function HubFilterPanel({ data, idPrefix }: { data: FilterPanelDa
       </div>
 
       {data.countries.length > 0 && (
-        <FilterDropdown label="Country" name="country" options={toOptions(data.countries)} defaultSelected={country} allLabel="All countries" searchPlaceholder="Search countries…" />
+        <FilterDropdown label="Country" name="country" options={toOptions(data.countries)} defaultSelected={country} allLabel="All countries" searchPlaceholder="Search countries…" floating={bar} />
       )}
-      <FilterDropdown label="Theme" name="theme" options={toOptions(data.themes)} defaultSelected={theme} allLabel="All themes" searchPlaceholder="Search themes…" />
-      <FilterDropdown label="Document type" name="type" options={toOptions(data.types)} defaultSelected={type} allLabel="All document types" searchPlaceholder="Search document types…" />
+      <FilterDropdown label="Theme" name="theme" options={toOptions(data.themes)} defaultSelected={theme} allLabel="All themes" searchPlaceholder="Search themes…" floating={bar} />
+      <FilterDropdown label="Document type" name="type" options={toOptions(data.types)} defaultSelected={type} allLabel="All document types" searchPlaceholder="Search document types…" floating={bar} />
 
       <fieldset>
         <legend className={heading}>Publication year</legend>
@@ -114,14 +124,14 @@ export default function HubFilterPanel({ data, idPrefix }: { data: FilterPanelDa
         </div>
       </fieldset>
 
-      <details open={moreActive} className="group/more border-t border-gray-200 pt-4">
+      <details open={moreActive} className={`group/more border-t border-gray-200 pt-4 ${bar ? "order-last sm:col-span-2 lg:col-span-4" : ""}`}>
         <summary className="flex items-center justify-between cursor-pointer list-none text-sm font-semibold text-brand-navy">
           More filters
           <span aria-hidden className="text-brand-muted transition-transform group-open/more:rotate-180">
             ⌄
           </span>
         </summary>
-        <div className="space-y-5 pt-4">
+        <div className={bar ? "grid gap-5 pt-4 sm:grid-cols-2 lg:grid-cols-4" : "space-y-5 pt-4"}>
           {data.languages.length > 1 && (
             <FilterDropdown
               label="Language"
@@ -130,6 +140,7 @@ export default function HubFilterPanel({ data, idPrefix }: { data: FilterPanelDa
               defaultSelected={language}
               allLabel="All languages"
               searchPlaceholder="Search languages…"
+              floating={bar}
             />
           )}
           <fieldset>
@@ -160,7 +171,7 @@ export default function HubFilterPanel({ data, idPrefix }: { data: FilterPanelDa
       </details>
 
       {sp.get("sort") && <input type="hidden" name="sort" value={sp.get("sort")!} />}
-      <div className="flex items-center gap-3 pt-1">
+      <div className={`flex items-center gap-3 ${bar ? "sm:col-span-2" : "pt-1"}`}>
         <button type="submit" className="h-11 flex-1 rounded bg-brand-gold hover:bg-[#b8973f] text-white text-sm font-semibold transition-colors">
           Search
         </button>

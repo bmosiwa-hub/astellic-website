@@ -54,10 +54,10 @@ export default async function HpHubHome() {
   return (
     <>
       {/* ── A. Hero ─────────────────────────────────────────────────────────── */}
-      <section className="bg-white border-b border-gray-200 px-4 sm:px-6 pt-10 pb-12 md:pt-16 md:pb-16">
+      <section className="bg-brand-navy px-4 sm:px-6 pt-10 pb-12 md:pt-16 md:pb-16">
         <div className="max-w-3xl mx-auto text-center">
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight mb-3 text-brand-gold">Health Policy Intelligence Hub</h1>
-          <p className="text-brand-navy text-base sm:text-lg leading-relaxed max-w-2xl mx-auto">
+          <p className="text-white text-base sm:text-lg leading-relaxed max-w-2xl mx-auto">
             Welcome to HP-Hub! Here you can find health policy evidence, explore what it means, ask questions that matter to
             you, and discover insights to inform your work.
           </p>
@@ -65,17 +65,19 @@ export default async function HpHubHome() {
       </section>
 
 
-      {/* ── Phones: the filters, open and in plain view ─────────────────── */}
+      {/* ── Find documents: the filters, in plain view on every screen size ── */}
       {panelData && (
-        <section aria-labelledby="find-documents" className="md:hidden px-4 sm:px-6 pt-10 max-w-6xl mx-auto">
-          <h2 id="find-documents" className="text-xl font-bold text-brand-navy mb-1">
-            Find documents
-          </h2>
-          <p className="text-sm text-brand-muted mb-5">Choose a country, theme or document type, then search.</p>
-          <div className="rounded-lg border border-gray-200 bg-brand-light px-4 py-5">
-            <Suspense>
-              <HubFilterPanel data={panelData} idPrefix="home" />
-            </Suspense>
+        <section aria-labelledby="find-documents" className="px-4 sm:px-6 pt-10 sm:pt-12">
+          <div className="max-w-6xl mx-auto">
+            <h2 id="find-documents" className="text-xl sm:text-2xl font-bold text-brand-navy mb-1">
+              Find documents
+            </h2>
+            <p className="text-sm text-brand-muted mb-5">Search by keyword, or choose a country, theme or document type.</p>
+            <div className="rounded-lg border border-gray-200 bg-brand-light px-4 py-5 sm:px-6 sm:py-6">
+              <Suspense>
+                <HubFilterPanel data={panelData} idPrefix="home" variant="bar" />
+              </Suspense>
+            </div>
           </div>
         </section>
       )}

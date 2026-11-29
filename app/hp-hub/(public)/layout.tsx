@@ -27,12 +27,12 @@ export function generateMetadata(): Metadata {
  */
 export default async function HpHubPublicLayout({ children }: { children: React.ReactNode }) {
   const data = await getFilterPanelProps();
-  // The homepage shows the panel open in its own section on phones instead.
+  // The homepage shows the filters in its own section instead of the sidebar/bar.
   const isHome = ((await headers()).get("x-pathname") ?? "").replace(/\/$/, "") === "/hp-hub";
 
   return (
     <div className="bg-white md:flex md:items-stretch">
-      {data && (
+      {data && !isHome && (
         <aside aria-label="Find documents" className="hidden md:block w-64 lg:w-72 xl:w-80 shrink-0 bg-brand-light border-r border-gray-200">
           <div className="sticky top-[72px] max-h-[calc(100vh-72px)] overflow-y-auto px-5 lg:px-6 py-7">
             <h2 className="text-lg font-bold text-brand-navy mb-5">Find documents</h2>

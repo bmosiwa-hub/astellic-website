@@ -24,6 +24,7 @@ export default function FilterDropdown({
   allLabel,
   searchPlaceholder,
   autoSubmit = false,
+  floating = false,
 }: {
   label: string;
   name: string;
@@ -32,6 +33,8 @@ export default function FilterDropdown({
   allLabel: string;
   searchPlaceholder: string;
   autoSubmit?: boolean;
+  /** Open as a layer over the content (for horizontal filter bars) instead of in the page flow. */
+  floating?: boolean;
 }) {
   const id = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -85,7 +88,7 @@ export default function FilterDropdown({
   const summary = selected.length === 0 ? allLabel : selected.length === 1 ? labelOf(selected[0]) : `${selected.length} selected`;
 
   return (
-    <div ref={rootRef}>
+    <div ref={rootRef} className={floating ? "relative" : undefined}>
       <span id={`${id}-label`} className="block text-xs font-bold uppercase tracking-[0.14em] text-brand-navy mb-2">
         {label}
       </span>
@@ -113,7 +116,7 @@ export default function FilterDropdown({
       ))}
 
       {open && (
-        <div className="mt-1 rounded border border-gray-300 bg-white shadow-sm">
+        <div className={`mt-1 rounded border border-gray-300 bg-white shadow-sm ${floating ? "absolute left-0 right-0 z-30 min-w-[16rem] shadow-lg" : ""}`}>
           <div className="p-2 border-b border-gray-100">
             <label htmlFor={`${id}-search`} className="sr-only">
               {searchPlaceholder}
