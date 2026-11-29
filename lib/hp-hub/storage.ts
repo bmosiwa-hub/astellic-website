@@ -24,7 +24,11 @@ import { magicBytesMatch } from "./files";
 export const STORAGE_PROVIDER = "vercel-blob";
 
 export function blobToken(): string | undefined {
-  return process.env.HP_HUB_BLOB_TOKEN || process.env.BLOB_READ_WRITE_TOKEN || undefined;
+  // Trim: a token pasted or piped into an env var can pick up a trailing
+  // newline or quotes, which Vercel Blob rejects as "Access denied".
+  const raw = process.env.HP_HUB_BLOB_TOKEN || process.env.BLOB_READ_WRITE_TOKEN || "";
+  const token = raw.trim().replace(/^["']|["']$/g, "");
+  return token || undefined;
 }
 
 export function blobAccess(): "private" | "public" {
