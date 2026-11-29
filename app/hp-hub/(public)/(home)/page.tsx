@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import HubFilterPanel from "@/components/hp-hub/HubFilterPanel";
-import HubSearchBar from "@/components/hp-hub/HubSearchBar";
 import { DocumentList } from "@/components/hp-hub/DocumentList";
 import {
   countPublicDocuments,
@@ -20,7 +19,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/hp-hub" },
 };
 
-const EXAMPLE_SEARCHES = ["Malawi Health Sector Strategic Plan", "HIV policy", "Health financing", "Community health"];
 
 // Featured on the homepage; every theme stays available on /hp-hub/themes.
 const FEATURED_THEME_SLUGS = [
@@ -55,57 +53,34 @@ export default async function HpHubHome() {
 
   return (
     <>
-      {/* ── A. Hero and search ─────────────────────────────────────────────── */}
+      {/* ── A. Hero ─────────────────────────────────────────────────────────── */}
       <section className="bg-brand-navy text-white px-4 sm:px-6 pt-10 pb-12 md:pt-16 md:pb-16">
         <div className="max-w-3xl mx-auto text-center">
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight mb-3">Health Policy Intelligence Hub</h1>
-          <p className="text-gray-300 text-base sm:text-lg leading-relaxed mb-7 max-w-2xl mx-auto">
-            Discover the policies, strategies, guidelines and evidence shaping health systems across Africa.
+          <p className="text-gray-200 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto">
+            Welcome to HP-Hub! Here you can find health policy evidence, explore what it means, ask questions that matter to
+            you, and discover insights to inform your work.
           </p>
-          <HubSearchBar />
-          <div className="mt-4 flex flex-wrap justify-center items-center gap-2 text-sm">
-            <span className="text-gray-400">Try:</span>
-            {EXAMPLE_SEARCHES.map((q) => (
-              <Link
-                key={q}
-                href={`/hp-hub/search?q=${encodeURIComponent(q)}`}
-                className="rounded-full border border-white/20 px-3 py-1.5 text-gray-200 hover:bg-white/10 hover:text-white transition-colors"
-              >
-                {q}
-              </Link>
-            ))}
-          </div>
-          <nav aria-label="Browse" className="mt-7 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold">
-            <Link href="/hp-hub/countries" className="text-brand-gold hover:text-white">
-              Browse by country →
-            </Link>
-            <Link href="/hp-hub/themes" className="text-brand-gold hover:text-white">
-              Browse by theme →
-            </Link>
-            <Link href="/hp-hub/types" className="text-gray-300 hover:text-white font-medium">
-              Document types
-            </Link>
-          </nav>
         </div>
       </section>
 
 
-      <div className="px-4 sm:px-6 py-12 sm:py-16 space-y-14 sm:space-y-16">
-        {/* ── Phones: the filters, open and in plain view ─────────────────── */}
-        {panelData && (
-          <section aria-labelledby="find-documents" className="md:hidden max-w-6xl mx-auto">
-            <h2 id="find-documents" className="text-xl font-bold text-brand-navy mb-1">
-              Find documents
-            </h2>
-            <p className="text-sm text-brand-muted mb-5">Choose a country, theme or document type, then search.</p>
-            <div className="rounded-lg border border-gray-200 bg-brand-light px-4 py-5">
-              <Suspense>
-                <HubFilterPanel data={panelData} idPrefix="home" />
-              </Suspense>
-            </div>
-          </section>
-        )}
+      {/* ── Phones: the filters, open and in plain view ─────────────────── */}
+      {panelData && (
+        <section aria-labelledby="find-documents" className="md:hidden px-4 sm:px-6 pt-10 max-w-6xl mx-auto">
+          <h2 id="find-documents" className="text-xl font-bold text-brand-navy mb-1">
+            Find documents
+          </h2>
+          <p className="text-sm text-brand-muted mb-5">Choose a country, theme or document type, then search.</p>
+          <div className="rounded-lg border border-gray-200 bg-brand-light px-4 py-5">
+            <Suspense>
+              <HubFilterPanel data={panelData} idPrefix="home" />
+            </Suspense>
+          </div>
+        </section>
+      )}
 
+      <div className="px-4 sm:px-6 py-12 sm:py-16 space-y-14 sm:space-y-16">
         {/* ── B. Explore by country ────────────────────────────────────────── */}
         {shownCountries.length > 0 && (
           <section aria-labelledby="countries" className="max-w-6xl mx-auto">
