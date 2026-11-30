@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     if (!doc) return NextResponse.json({ error: "Document not found." }, { status: 404 });
   }
 
-  const reserved = await reserveQuestion(user.id, mode, doc?.id);
+  const reserved = await reserveQuestion(user, mode, doc?.id);
   if (!reserved.ok) {
     const quota = await quotaFor(user);
     return NextResponse.json({ error: "You've used all your questions for this month.", quotaExhausted: true, quota }, { status: 403 });

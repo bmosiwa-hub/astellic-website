@@ -38,3 +38,14 @@ describe("month window", () => {
     expect(nextMonthStart(new Date("2026-12-15T00:00:00Z")).toISOString()).toBe("2027-01-01T00:00:00.000Z");
   });
 });
+
+describe("unlimited testing accounts", () => {
+  it("reads HP_HUB_AI_UNLIMITED_EMAILS case-insensitively", async () => {
+    const { isUnlimited } = await import("@/lib/hp-hub/ai-access");
+    process.env.HP_HUB_AI_UNLIMITED_EMAILS = " Tester@Example.org , other@example.org";
+    expect(isUnlimited("tester@example.org")).toBe(true);
+    expect(isUnlimited("someone@example.org")).toBe(false);
+    delete process.env.HP_HUB_AI_UNLIMITED_EMAILS;
+    expect(isUnlimited("tester@example.org")).toBe(false);
+  });
+});

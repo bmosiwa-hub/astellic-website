@@ -117,7 +117,7 @@ export default function AiAccessGate({ access, contactTopic, children }: { acces
 
   const status = (
     <p className="text-xs text-brand-muted">
-      {quota.email} · {quota.remaining} of {quota.limit} questions left this month ·{" "}
+      {quota.email} · {quota.unlimited ? "unlimited questions (testing account)" : `${quota.remaining} of ${quota.limit} questions left this month`} ·{" "}
       <button type="button" onClick={signOut} className="text-brand-teal underline underline-offset-2">
         use a different email
       </button>

@@ -9,6 +9,7 @@ export interface AiQuota {
   limit: number;
   remaining: number;
   resetsOn: string;
+  unlimited?: boolean;
 }
 
 async function post(body: Record<string, string>) {

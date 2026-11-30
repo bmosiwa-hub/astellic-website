@@ -103,12 +103,23 @@ export interface AiQuota {
   limit: number;
   remaining: number;
   resetsOn: string; // ISO date of the next reset
+  /** Testing accounts listed in HP_HUB_AI_UNLIMITED_EMAILS have no monthly limit. */
+  unlimited?: boolean;
+}
+
+/** Addresses exempt from the monthly limit (comma-separated in HP_HUB_AI_UNLIMITED_EMAILS), e.g. for testing. */
+export function isUnlimited(email: string): boolean {
+  return (process.env.HP_HUB_AI_UNLIMITED_EMAILS ?? "")
+    .split(",")
+    .map((e) => normaliseEmail(e))
+    .includes(email.toLowerCase());
 }
 
 export async function quotaFor(user: { id: string; email: string } | null): Promise<AiQuota> {
   const resetsOn = nextMonthStart().toISOString().slice(0, 10);
   if (!user) return { verified: false, used: 0, limit: AI_MONTHLY_LIMIT, remaining: 0, resetsOn };
   const used = await prisma.hpAiQuestion.count({ where: { userId: user.id, createdAt: { gte: monthStart() } } });
+  if (isUnlimited(user.email)) return { verified: true, email: user.email, used, limit: AI_MONTHLY_LIMIT, remaining: AI_MONTHLY_LIMIT, resetsOn, unlimited: true };
   return { verified: true, email: user.email, used, limit: AI_MONTHLY_LIMIT, remaining: Math.max(0, AI_MONTHLY_LIMIT - used), resetsOn };
 }
 
@@ -116,8 +127,10 @@ export async function quotaFor(user: { id: string; email: string } | null): Prom
  * Takes one question from this month's allowance. The row is written first and
  * then counted, so two requests at once can't both use the last question.
  */
-export async function reserveQuestion(userId: string, mode: string, documentId?: string): Promise<{ ok: true; id: string } | { ok: false }> {
+export async function reserveQuestion(user: { id: string; email: string }, mode: string, documentId?: string): Promise<{ ok: true; id: string } | { ok: false }> {
+  const userId = user.id;
   const row = await prisma.hpAiQuestion.create({ data: { userId, mode, documentId: documentId ?? null } });
+  if (isUnlimited(user.email)) return { ok: true, id: row.id };
   const earlier = await prisma.hpAiQuestion.count({
     where: { userId, createdAt: { gte: monthStart() }, OR: [{ createdAt: { lt: row.createdAt } }, { createdAt: row.createdAt, id: { lt: row.id } }] },
   });
