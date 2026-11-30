@@ -116,3 +116,26 @@ export async function deleteFile(provider: string | null, path: string | null): 
     console.error("[hp-hub/storage] delete failed", err);
   }
 }
+
+/** Reads a stored file into memory, or returns null if it is missing or larger than `limit` bytes. */
+export async function readFileBuffer(provider: string, path: string, limit: number): Promise<Buffer | null> {
+  const opened = await openFile(provider, path);
+  if (!opened || opened.size > limit) {
+    await opened?.stream.cancel().catch(() => {});
+    return null;
+  }
+  const reader = opened.stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}

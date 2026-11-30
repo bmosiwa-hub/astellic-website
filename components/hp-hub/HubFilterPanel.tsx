@@ -98,7 +98,7 @@ export default function HubFilterPanel({
         <label htmlFor={`${idPrefix}-q`} className={`${heading} block`}>
           Keywords
         </label>
-        <input id={`${idPrefix}-q`} type="search" name="q" defaultValue={sp.get("q") ?? ""} maxLength={200} placeholder="e.g. health financing" className={input} />
+        <input id={`${idPrefix}-q`} type="search" name="q" defaultValue={pathname === "/hp-hub/ask" ? "" : (sp.get("q") ?? "")} maxLength={200} placeholder="e.g. health financing" className={input} />
       </div>
 
       {data.countries.length > 0 && (

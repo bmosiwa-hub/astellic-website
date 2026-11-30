@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import CopyButton from "@/components/hp-hub/CopyButton";
 import { DocumentList } from "@/components/hp-hub/DocumentList";
 import FeedbackForm from "@/components/hp-hub/FeedbackForm";
+import DocumentAssistant from "@/components/hp-hub/ai/DocumentAssistant";
+import { aiConfigured } from "@/lib/hp-hub/ai";
 import { Breadcrumbs, jsonLdString, VerificationBadge } from "@/components/hp-hub/ui";
 import { ACCESS_DESCRIPTIONS, ACCESS_LABELS, HP_HUB_BASE_URL, PERMISSION_LABELS } from "@/lib/hp-hub/constants";
 import { getPublicDocument, getRelatedDocuments } from "@/lib/hp-hub/queries";
@@ -198,6 +200,13 @@ export default async function DocumentPage({ params, searchParams }: Props) {
                 {doc.abstract && doc.description && <div className="mt-4 text-[15px] leading-relaxed text-gray-600 max-w-3xl whitespace-pre-line">{doc.description}</div>}
               </section>
             )}
+
+            <DocumentAssistant
+              slug={doc.slug}
+              title={doc.title}
+              enabled={aiConfigured()}
+              fullText={downloadable && /pdf|wordprocessingml/.test(doc.fileType ?? "")}
+            />
 
             <section aria-labelledby="details">
               <h2 id="details" className="text-xl font-bold text-brand-navy mb-1">

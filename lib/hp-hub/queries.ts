@@ -197,7 +197,10 @@ export const getPublicDocument = cache(async (slug: string) =>
  * Related documents: curated links first, then documents sharing the most
  * themes in the same country.
  */
-export async function getRelatedDocuments(doc: DocumentPageData, take = 4): Promise<ListDocument[]> {
+export async function getRelatedDocuments(
+  doc: Pick<DocumentPageData, "id" | "countryId" | "related"> & { themes: { themeId: string }[] },
+  take = 4,
+): Promise<ListDocument[]> {
   const curated = doc.related
     .map((r) => r.related)
     .filter((r) => r.status === "PUBLISHED" && (!r.isSynthetic || showSyntheticRecords()));

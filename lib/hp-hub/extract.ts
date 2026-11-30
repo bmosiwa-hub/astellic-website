@@ -183,7 +183,7 @@ function objStmObjects(dict: string, content: string, into: Map<string, string>)
   }
 }
 
-export function extractPdf(buf: Buffer): RawExtract {
+export function extractPdf(buf: Buffer, maxText = MAX_TEXT): RawExtract {
   const src = buf.toString("latin1");
   const packed = new Map<string, string>();
   let xmp = "";
@@ -201,7 +201,7 @@ export function extractPdf(buf: Buffer): RawExtract {
     if (/\/Subtype\s*\/Image|\/Type\s*\/XRef/.test(dict)) continue;
     const isObjStm = /\/Type\s*\/ObjStm/.test(dict);
     const isMeta = /\/Type\s*\/Metadata/.test(dict);
-    if (!isObjStm && !isMeta && (text.length >= MAX_TEXT || contentStreams >= 300)) continue;
+    if (!isObjStm && !isMeta && (text.length >= maxText || contentStreams >= Math.max(300, maxText / 60))) continue;
     const bytes = buf.subarray(start, end);
     const content = /\/FlateDecode/.test(dict) ? inflateStream(bytes) : /\/Filter/.test(dict) ? null : bytes.toString("latin1");
     if (!content) continue;
@@ -237,7 +237,7 @@ export function extractPdf(buf: Buffer): RawExtract {
     subject: xmpField(xmp, "dc:description") ?? infoField(info, "Subject"),
     keywords: infoField(info, "Keywords") ?? xmpField(xmp, "pdf:Keywords"),
     created: xmpField(xmp, "xmp:CreateDate") ?? infoField(info, "CreationDate"),
-    text: tidyText(text).slice(0, MAX_TEXT),
+    text: tidyText(text).slice(0, maxText),
   };
 }
 
@@ -280,7 +280,7 @@ export function readZipEntries(buf: Buffer, wanted: string[]): Record<string, st
   return out;
 }
 
-export function extractDocx(buf: Buffer): RawExtract {
+export function extractDocx(buf: Buffer, maxText = MAX_TEXT): RawExtract {
   const files = readZipEntries(buf, ["docProps/core.xml", "word/document.xml"]);
   const core = files["docProps/core.xml"] ?? "";
   const tag = (t: string) => {
@@ -297,14 +297,14 @@ export function extractDocx(buf: Buffer): RawExtract {
     subject: tag("dc:subject") ?? tag("dc:description"),
     keywords: tag("cp:keywords"),
     created: tag("dcterms:created"),
-    text: tidyText(decodeXml(body)).slice(0, MAX_TEXT),
+    text: tidyText(decodeXml(body)).slice(0, maxText),
   };
 }
 
-export function extractRaw(buf: Buffer, mime: string): RawExtract {
+export function extractRaw(buf: Buffer, mime: string, maxText = MAX_TEXT): RawExtract {
   try {
-    if (mime === "application/pdf") return extractPdf(buf);
-    if (mime.includes("wordprocessingml")) return extractDocx(buf);
+    if (mime === "application/pdf") return extractPdf(buf, maxText);
+    if (mime.includes("wordprocessingml")) return extractDocx(buf, maxText);
   } catch (err) {
     console.error("[hp-hub/extract] failed", err);
   }

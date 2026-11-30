@@ -94,3 +94,22 @@ These estimates are approximate. Check current Vercel and Neon pricing before bu
 - **Admin idle timeout** relies on the 31-minute server session. There's no on-screen countdown like Astelfin's.
 - **Analytics** country data depends on Vercel's geolocation header, which isn't present in local development.
 - **Download streaming:** downloads stream through a serverless function. Very large files (over about 100 MB) or heavy traffic may need direct signed URLs from storage instead.
+
+## AI assistant
+
+HP-Hub offers basic AI analysis with Claude (`claude-opus-5-5`, via `@anthropic-ai/sdk`):
+
+- **On document pages:** "Summarise this document", "How does it relate to other documents?", and free questions.
+- **On `/hp-hub/ask`** (and the homepage "Ask a question" box): questions across the hub. The most relevant published documents are found with full-text search, then the AI answers from them.
+
+Every panel ends with a "Need deeper analysis? Contact Astellic" link to `/contact`, which pre-fills the message with the topic.
+
+**Data rules.** Answers come only from HP-Hub records and cite them as [D1], [D2]…. The AI reads a document's text only when its file is publicly downloadable: published, hosted, with permission granted or an open licence. For every other record it sees catalogue details only. Text is extracted on the server (lib/hp-hub/extract.ts; up to ~80,000 characters per document) and cached for 30 days.
+
+**Configuration.** Set `ANTHROPIC_API_KEY` in Vercel. Without it, the AI panels are hidden and the rest of HP-Hub works as before.
+
+**Cost and limits.**
+- Summaries and relationship notes are cached per document version, so repeat views cost nothing.
+- Each new question is one API call: roughly US$0.01 to $0.10 depending on how much document text is involved (prompt caching makes follow-ups cheaper).
+- Visitors are limited to 20 questions an hour and 60 a day per IP address. This is a best-effort, per-instance limit; see lib/simple-rate-limit.ts.
+- Watch spend in the Anthropic Console, and set a monthly spend limit there.

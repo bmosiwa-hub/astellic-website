@@ -13,7 +13,7 @@ import { deriveMetadata } from "../autofill";
 import { auditSnapshot, createDocument } from "../documents";
 import { extractRaw } from "../extract";
 import { ADMIN_MAX_BYTES, ADMIN_MIME_TYPES, checkFileMeta } from "../files";
-import { deleteFile, openFile, verifyUpload } from "../storage";
+import { deleteFile, readFileBuffer, verifyUpload } from "../storage";
 import { buildDraftInput } from "./bulk-draft";
 import { normaliseTitle } from "../discovery";
 
@@ -28,23 +28,6 @@ export interface BulkDraftResult {
   missing?: string[];
   duplicateOf?: { id: string; title: string };
   error?: string;
-}
-
-async function readAll(stream: ReadableStream<Uint8Array>, limit: number): Promise<Buffer | null> {
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > limit) {
-      await reader.cancel().catch(() => {});
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks);
 }
 
 export async function createDraftFromUpload(input: { fileUrl: string; fileName: string; countryId?: string }): Promise<BulkDraftResult> {
@@ -66,8 +49,7 @@ export async function createDraftFromUpload(input: { fileUrl: string; fileName: 
     // Read the file and pull out what it says about itself.
     let raw: ReturnType<typeof extractRaw> = { text: "" };
     if (v.file.size <= READ_LIMIT) {
-      const opened = await openFile(v.file.provider, v.file.path);
-      const buf = opened ? await readAll(opened.stream, READ_LIMIT) : null;
+      const buf = await readFileBuffer(v.file.provider, v.file.path, READ_LIMIT);
       if (buf) raw = extractRaw(buf, meta.mime);
     }
 

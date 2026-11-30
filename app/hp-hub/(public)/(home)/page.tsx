@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import HubFilterPanel from "@/components/hp-hub/HubFilterPanel";
 import { DocumentList } from "@/components/hp-hub/DocumentList";
+import { aiConfigured } from "@/lib/hp-hub/ai";
 import {
   countPublicDocuments,
   getCountriesWithCounts,
@@ -78,6 +79,37 @@ export default async function HpHubHome() {
                 <HubFilterPanel data={panelData} idPrefix="home" variant="bar" />
               </Suspense>
             </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── Ask a question: AI answers drawn from the documents ───────────── */}
+      {aiConfigured() && (
+        <section aria-labelledby="ask" className="px-4 sm:px-6 pt-10 sm:pt-12">
+          <div className="max-w-6xl mx-auto">
+            <h2 id="ask" className="text-xl sm:text-2xl font-bold text-brand-navy mb-1">
+              Ask a question
+            </h2>
+            <p className="text-sm text-brand-muted mb-5">
+              Get a short answer drawn from the documents in HP-Hub, with links to the sources.
+            </p>
+            <form action="/hp-hub/ask" method="get" className="rounded-lg border border-gray-200 bg-brand-light px-4 py-5 sm:px-6 sm:py-6 flex flex-col sm:flex-row gap-3">
+              <label htmlFor="home-ask" className="sr-only">
+                Your question
+              </label>
+              <input
+                id="home-ask"
+                name="q"
+                required
+                minLength={3}
+                maxLength={600}
+                placeholder="e.g. What are Malawi's priorities for primary health care?"
+                className="flex-1 h-12 rounded border border-gray-300 bg-white px-4 text-[15px] focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/15 outline-none"
+              />
+              <button type="submit" className="h-12 px-6 rounded bg-brand-navy text-white font-semibold hover:bg-brand-navy/90">
+                Ask HP-Hub
+              </button>
+            </form>
           </div>
         </section>
       )}
