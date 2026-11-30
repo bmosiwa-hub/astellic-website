@@ -6,6 +6,7 @@ import { DocumentList } from "@/components/hp-hub/DocumentList";
 import FeedbackForm from "@/components/hp-hub/FeedbackForm";
 import DocumentAssistant from "@/components/hp-hub/ai/DocumentAssistant";
 import { aiConfigured } from "@/lib/hp-hub/ai";
+import { currentAiUser, quotaFor } from "@/lib/hp-hub/ai-access";
 import { Breadcrumbs, jsonLdString, VerificationBadge } from "@/components/hp-hub/ui";
 import { ACCESS_DESCRIPTIONS, ACCESS_LABELS, HP_HUB_BASE_URL, PERMISSION_LABELS } from "@/lib/hp-hub/constants";
 import { getPublicDocument, getRelatedDocuments } from "@/lib/hp-hub/queries";
@@ -62,7 +63,10 @@ export default async function DocumentPage({ params, searchParams }: Props) {
   if (!doc) notFound();
   const sp = await searchParams;
 
-  const related = await getRelatedDocuments(doc, 4);
+  const [related, aiQuota] = await Promise.all([
+    getRelatedDocuments(doc, 4),
+    aiConfigured() ? currentAiUser().then(quotaFor) : Promise.resolve(null),
+  ]);
   const themes = doc.themes.map((t) => t.theme);
   const keywords = doc.keywords.map((k) => k.keyword.name);
   const period = periodLabel(doc.startYear, doc.endYear);
@@ -205,6 +209,7 @@ export default async function DocumentPage({ params, searchParams }: Props) {
               slug={doc.slug}
               title={doc.title}
               enabled={aiConfigured()}
+              initialQuota={aiQuota}
               fullText={downloadable && /pdf|wordprocessingml/.test(doc.fileType ?? "")}
             />
 

@@ -23,8 +23,9 @@ async function post(body: Record<string, string>) {
 }
 
 /** The visitor's verified email and monthly AI allowance, with the verification steps. */
-export function useAiAccess() {
-  const [quota, setQuota] = useState<AiQuota | null>(null);
+export function useAiAccess(initial: AiQuota | null = null) {
+  // The page passes the allowance it read on the server, so there is no loading step.
+  const [quota, setQuota] = useState<AiQuota | null>(initial);
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,10 +33,12 @@ export function useAiAccess() {
   const [devCode, setDevCode] = useState<string | null>(null);
 
   useEffect(() => {
+    if (initial) return;
     fetch("/api/hp-hub/ai/access")
       .then((r) => r.json())
       .then((q: AiQuota) => setQuota(q))
       .catch(() => setQuota({ verified: false, used: 0, limit: 5, remaining: 0, resetsOn: "" }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const sendCode = useCallback(async (address: string) => {

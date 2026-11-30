@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import HubFilterPanel from "@/components/hp-hub/HubFilterPanel";
 import { DocumentList } from "@/components/hp-hub/DocumentList";
+import HubAsk from "@/components/hp-hub/ai/HubAsk";
 import { aiConfigured } from "@/lib/hp-hub/ai";
+import { currentAiUser, quotaFor } from "@/lib/hp-hub/ai-access";
 import {
   countPublicDocuments,
   getCountriesWithCounts,
@@ -47,6 +49,7 @@ export default async function HpHubHome() {
     getRecentDocuments(6),
     getFilterPanelProps(),
   ]);
+  const aiQuota = aiConfigured() ? await quotaFor(await currentAiUser()) : null;
 
   // Show the launch country always; other countries only once they hold documents.
   const shownCountries = countries.filter((c) => c.slug === LAUNCH_COUNTRY || c.count > 0);
@@ -91,25 +94,11 @@ export default async function HpHubHome() {
               Ask a question
             </h2>
             <p className="text-sm text-brand-muted mb-5">
-              Get a short answer drawn from the documents in HP-Hub, with links to the sources.
+              Get a short answer drawn from the documents in HP-Hub, with links to the sources, then ask follow-up questions.
             </p>
-            <form action="/hp-hub/ask" method="get" className="rounded-lg border border-gray-200 bg-brand-light px-4 py-5 sm:px-6 sm:py-6 flex flex-col sm:flex-row gap-3">
-              <label htmlFor="home-ask" className="sr-only">
-                Your question
-              </label>
-              <input
-                id="home-ask"
-                name="q"
-                required
-                minLength={3}
-                maxLength={600}
-                placeholder="e.g. What are Malawi's priorities for primary health care?"
-                className="flex-1 h-12 rounded border border-gray-300 bg-white px-4 text-[15px] focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/15 outline-none"
-              />
-              <button type="submit" className="h-12 px-6 rounded bg-brand-navy text-white font-semibold hover:bg-brand-navy/90">
-                Ask HP-Hub
-              </button>
-            </form>
+            <div className="rounded-lg border border-gray-200 bg-brand-light px-4 py-5 sm:px-6 sm:py-6 max-w-4xl">
+              <HubAsk compact enabled countries={[]} initialQuota={aiQuota} />
+            </div>
           </div>
         </section>
       )}

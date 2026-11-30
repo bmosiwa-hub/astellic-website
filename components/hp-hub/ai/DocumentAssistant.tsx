@@ -3,14 +3,26 @@
 import { useState } from "react";
 import { DeeperAnalysisCta } from "./AiAnswer";
 import AiConversation from "./AiConversation";
-import { useAiAccess } from "./useAiAccess";
+import { useAiAccess, type AiQuota } from "./useAiAccess";
 
 const chip =
   "inline-flex items-center min-h-10 py-2 px-4 text-left rounded-full border border-brand-navy/20 bg-white text-sm font-semibold text-brand-navy hover:border-brand-navy disabled:opacity-50";
 
 /** "Ask AI about this document": summary, relationships, questions and follow-ups. */
-export default function DocumentAssistant({ slug, title, fullText, enabled }: { slug: string; title: string; fullText: boolean; enabled: boolean }) {
-  const access = useAiAccess();
+export default function DocumentAssistant({
+  slug,
+  title,
+  fullText,
+  enabled,
+  initialQuota = null,
+}: {
+  slug: string;
+  title: string;
+  fullText: boolean;
+  enabled: boolean;
+  initialQuota?: AiQuota | null;
+}) {
+  const access = useAiAccess(initialQuota);
   const [question, setQuestion] = useState("");
 
   return (

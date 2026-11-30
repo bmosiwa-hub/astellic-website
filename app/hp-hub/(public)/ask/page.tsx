@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import HubAsk from "@/components/hp-hub/ai/HubAsk";
 import { Breadcrumbs } from "@/components/hp-hub/ui";
 import { aiConfigured } from "@/lib/hp-hub/ai";
+import { currentAiUser, quotaFor } from "@/lib/hp-hub/ai-access";
 import { getCountriesWithCounts } from "@/lib/hp-hub/queries";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 export default async function AskPage({ searchParams }: { searchParams: Promise<{ q?: string; country?: string }> }) {
   const sp = await searchParams;
   const countries = (await getCountriesWithCounts()).filter((c) => c.count > 0);
+  const initialQuota = aiConfigured() ? await quotaFor(await currentAiUser()) : null;
   const country = countries.some((c) => c.slug === sp.country) ? sp.country! : "";
 
   return (
@@ -29,6 +31,7 @@ export default async function AskPage({ searchParams }: { searchParams: Promise<
         </p>
         <HubAsk
           enabled={aiConfigured()}
+          initialQuota={initialQuota}
           countries={countries.map((c) => ({ slug: c.slug, name: c.name }))}
           initialQuestion={(sp.q ?? "").slice(0, 600)}
           initialCountry={country}

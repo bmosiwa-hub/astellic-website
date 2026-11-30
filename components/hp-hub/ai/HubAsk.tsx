@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DeeperAnalysisCta } from "./AiAnswer";
 import AiConversation, { type AskOptions } from "./AiConversation";
-import { useAiAccess } from "./useAiAccess";
+import { useAiAccess, type AiQuota } from "./useAiAccess";
 
 const EXAMPLES = [
   "What are the main priorities of Malawi's health sector strategic plan?",
@@ -17,13 +17,18 @@ export default function HubAsk({
   initialQuestion = "",
   initialCountry = "",
   enabled,
+  initialQuota = null,
+  compact = false,
 }: {
   countries: { slug: string; name: string }[];
   initialQuestion?: string;
   initialCountry?: string;
   enabled: boolean;
+  initialQuota?: AiQuota | null;
+  /** Homepage version: no example questions or deeper-analysis box. */
+  compact?: boolean;
 }) {
-  const access = useAiAccess();
+  const access = useAiAccess(initialQuota);
   const [question, setQuestion] = useState(initialQuestion);
   const [country, setCountry] = useState(initialCountry);
   const askRef = useRef<((o: AskOptions) => void) | null>(null);
@@ -101,7 +106,7 @@ export default function HubAsk({
                   Ask
                 </button>
               </div>
-              <div className="flex flex-wrap gap-2 pt-1">
+              {!compact && <div className="flex flex-wrap gap-2 pt-1">
                 {EXAMPLES.map((ex) => (
                   <button
                     key={ex}
@@ -116,12 +121,12 @@ export default function HubAsk({
                     {ex}
                   </button>
                 ))}
-              </div>
+              </div>}
             </form>
           );
         }}
       />
-      <DeeperAnalysisCta topic={question.trim() ? `Deeper analysis: ${question.trim()}` : "Deeper analysis of health policy evidence"} />
+      {!compact && <DeeperAnalysisCta topic={question.trim() ? `Deeper analysis: ${question.trim()}` : "Deeper analysis of health policy evidence"} />}
     </div>
   );
 }
