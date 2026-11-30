@@ -2,7 +2,8 @@
  * Who may use the HP-Hub AI assistant, and how much.
  *
  *  - A visitor verifies an email address with a 6-digit code sent to it.
- *    Verification sets a signed, httpOnly session cookie (no password).
+ *    Verification sets a signed, httpOnly session cookie (no password) that
+ *    lasts 24 hours, so visitors verify once a day.
  *  - Each verified address may ask AI_MONTHLY_LIMIT questions per calendar
  *    month (UTC). Summaries, comparisons and questions each count as one.
  *  - Only the address, verification time and a count of questions (mode and
@@ -18,7 +19,8 @@ const CODE_TTL_MS = 15 * 60 * 1000;
 const MAX_CODE_ATTEMPTS = 5;
 const MAX_CODES_PER_EMAIL = 3; // per CODE_TTL window
 const SESSION_COOKIE = "hp_ai_session";
-const SESSION_DAYS = 180;
+// Visitors verify their email once a day.
+const SESSION_HOURS = 24;
 
 function secret(): string {
   return process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || "hp-hub-dev-secret";
@@ -58,7 +60,7 @@ export function nextMonthStart(now = new Date()): Date {
 // ── Session cookie ───────────────────────────────────────────────────────────
 
 export function signSession(email: string, now = Date.now()): string {
-  const exp = now + SESSION_DAYS * 24 * 60 * 60 * 1000;
+  const exp = now + SESSION_HOURS * 60 * 60 * 1000;
   const payload = `${Buffer.from(email).toString("base64url")}.${exp}`;
   return `${payload}.${hmac(`session:${payload}`)}`;
 }
@@ -78,7 +80,7 @@ async function setSessionCookie(email: string) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: SESSION_DAYS * 24 * 60 * 60,
+    maxAge: SESSION_HOURS * 60 * 60,
   });
 }
 

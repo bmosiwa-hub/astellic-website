@@ -111,7 +111,7 @@ Every panel ends with a "Need deeper analysis? Contact Astellic" link to `/conta
 **Cost and limits.**
 - Summaries and relationship notes are cached per document version, so repeat views cost nothing.
 - Each new question is one API call: roughly US$0.01 to $0.10 depending on how much document text is involved (prompt caching makes follow-ups cheaper).
-- Each person must verify an email address before asking. A 6-digit code is emailed through lib/mail.ts (Resend, or Office 365 SMTP) and expires in 15 minutes. A signed, httpOnly cookie then remembers the address for 180 days.
+- Each person must verify an email address before asking. A 6-digit code is emailed through lib/mail.ts (Resend, or Office 365 SMTP) and expires in 15 minutes. A signed, httpOnly cookie then remembers the address for 24 hours, so visitors verify once a day.
 - **Each verified email gets 5 questions per calendar month (UTC)**, enforced on the server. Summaries, comparisons and questions each count as one. Failed answers don't count. Once the 5 are used, the panel shows a "Contact Astellic" button. Change the limit with `AI_MONTHLY_LIMIT` in lib/hp-hub/ai-access.ts.
 - Stored per visitor: the email, when it was verified, and one row per question (mode and document only, never the question text). Tables: `HpAiUser`, `HpAiCode`, `HpAiQuestion` (migration `20261130000000_hp_ai_access`).
 - Testing accounts: addresses listed (comma-separated) in the Vercel variable `HP_HUB_AI_UNLIMITED_EMAILS` have no monthly limit. They must still verify the address, and their questions are still logged.

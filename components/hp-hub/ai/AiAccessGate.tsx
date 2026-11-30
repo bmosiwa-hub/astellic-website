@@ -17,8 +17,9 @@ function resetLabel(iso: string) {
 export function AiFinePrint({ limit = 5 }: { limit?: number }) {
   return (
     <p className="text-xs leading-relaxed text-brand-muted">
-      To ask questions, verify your email address. Each verified email can ask up to {limit} questions a month. Summaries,
-      comparisons and questions each count as one, and your allowance resets on the 1st of each month. We use your email only to
+      To ask questions, verify your email address (once a day). Each verified email can ask up to {limit} questions a month.
+      Summaries, comparisons, questions and follow-up questions each count as one, and your allowance resets on the 1st of each
+      month. We use your email only to
       verify you and count your questions; we don&rsquo;t store what you ask. Answers are AI-generated from HP-Hub&rsquo;s records and
       may contain errors. For more questions or deeper analysis, contact Astellic.
     </p>
@@ -48,8 +49,8 @@ export default function AiAccessGate({ access, contactTopic, children }: { acces
             }}
             className="space-y-2"
           >
-            <label htmlFor="ai-email" className="block text-sm font-semibold text-brand-navy">
-              Verify your email to ask questions
+            <label htmlFor="ai-email" className="block font-semibold text-brand-navy">
+              Verify your email address to ask HP-Hub your policy questions
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
@@ -66,7 +67,7 @@ export default function AiAccessGate({ access, contactTopic, children }: { acces
                 {busy ? "Sending…" : "Send code"}
               </button>
             </div>
-            <p className="text-xs text-brand-muted">We&rsquo;ll email you a 6-digit code.</p>
+            <p className="text-xs text-brand-muted">We&rsquo;ll email you a 6-digit code. You only need to do this once a day.</p>
           </form>
         ) : (
           <form
@@ -76,8 +77,8 @@ export default function AiAccessGate({ access, contactTopic, children }: { acces
             }}
             className="space-y-2"
           >
-            <label htmlFor="ai-code" className="block text-sm font-semibold text-brand-navy">
-              Enter the code sent to {email}
+            <label htmlFor="ai-code" className="block font-semibold text-brand-navy">
+              Confirm your email: enter the 6-digit code we sent to {email}
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
@@ -93,7 +94,7 @@ export default function AiAccessGate({ access, contactTopic, children }: { acces
                 className={`${input} sm:w-40 tracking-[0.3em]`}
               />
               <button type="submit" disabled={busy} className={primary}>
-                {busy ? "Checking…" : "Verify"}
+                {busy ? "Checking…" : "Confirm code"}
               </button>
             </div>
             <p className="text-xs text-brand-muted">

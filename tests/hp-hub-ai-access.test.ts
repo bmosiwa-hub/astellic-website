@@ -25,7 +25,8 @@ describe("session tokens", () => {
     const forged = `${Buffer.from("mallory@example.org").toString("base64url")}.${exp}.${sig}`;
     expect(readSession(forged)).toBeNull();
     expect(readSession(`${token}x`)).toBeNull();
-    expect(readSession(signSession("jane@example.org", Date.now() - 400 * 24 * 60 * 60 * 1000))).toBeNull();
+    expect(readSession(signSession("jane@example.org", Date.now() - 25 * 60 * 60 * 1000))).toBeNull();
+    expect(readSession(signSession("jane@example.org", Date.now() - 23 * 60 * 60 * 1000))).toBe("jane@example.org");
     expect(readSession(undefined)).toBeNull();
   });
 });

@@ -142,7 +142,26 @@ async function buildContext(main: CatalogueDoc | null, others: CatalogueDoc[], o
 
 export class AiError extends Error {}
 
-export async function ask(documentsBlock: string, instruction: string): Promise<string> {
+/** An earlier exchange in the same conversation, sent back with a follow-up question. */
+export interface AiTurn {
+  q: string;
+  a: string;
+}
+
+function conversation(documentsBlock: string, instruction: string, history: AiTurn[]): Anthropic.Beta.BetaMessageParam[] {
+  // The documents come first and are cached, so follow-up questions about the same material are cheaper.
+  const docs = { type: "text" as const, text: documentsBlock, cache_control: { type: "ephemeral" as const } };
+  if (!history.length) return [{ role: "user", content: [docs, { type: "text", text: instruction }] }];
+  const msgs: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: [docs, { type: "text", text: history[0].q }] }];
+  history.forEach((t, i) => {
+    if (i > 0) msgs.push({ role: "user", content: t.q });
+    msgs.push({ role: "assistant", content: t.a });
+  });
+  msgs.push({ role: "user", content: `Follow-up question:\n${instruction}` });
+  return msgs;
+}
+
+export async function ask(documentsBlock: string, instruction: string, history: AiTurn[] = []): Promise<string> {
   try {
     const res = await anthropic().beta.messages.create({
       model: AI_MODEL,
@@ -151,16 +170,7 @@ export async function ask(documentsBlock: string, instruction: string): Promise<
       fallbacks: "default",
       output_config: { effort: "low" },
       system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-      messages: [
-        {
-          role: "user",
-          content: [
-            // The documents come first and are cached, so follow-up questions about the same material are cheaper.
-            { type: "text", text: documentsBlock, cache_control: { type: "ephemeral" } },
-            { type: "text", text: instruction },
-          ],
-        },
-      ],
+      messages: conversation(documentsBlock, instruction, history),
     });
     if (res.stop_reason === "refusal") throw new AiError("The assistant can't help with that request.");
     const text = res.content
@@ -187,6 +197,8 @@ function cited(answer: string, sources: AiSource[]): AiSource[] {
 export interface AiAnswer {
   answer: string;
   sources: AiSource[];
+  /** Slugs of every document given to the assistant, in order; sent back with follow-ups so [D1]… keep their meaning. */
+  context?: string[];
 }
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
@@ -268,10 +280,11 @@ export async function relationships(doc: AiDocument): Promise<AiAnswer> {
   return run();
 }
 
-export async function askAboutDocument(doc: AiDocument, question: string): Promise<AiAnswer> {
+export async function askAboutDocument(doc: AiDocument, question: string, history: AiTurn[] = []): Promise<AiAnswer> {
   const others = await relatedFor(doc, 5);
   const { block, sources } = await buildContext(doc, others.map(withKeywords), {});
-  const answer = await ask(block, `Question about D1 (the other documents are there only for context and comparison):\n${question}`);
+  const instruction = history.length ? question : `Question about D1 (the other documents are there only for context and comparison):\n${question}`;
+  const answer = await ask(block, instruction, history);
   return { answer, sources: cited(answer, sources) };
 }
 
@@ -309,8 +322,23 @@ export async function retrieveForQuestion(question: string, opts: { countrySlug?
   return rows.flatMap((r) => (byId.has(r.id) ? [byId.get(r.id)!] : []));
 }
 
-export async function askHub(question: string, countrySlug?: string): Promise<AiAnswer> {
-  const docs = await retrieveForQuestion(question, { countrySlug, take: 8 });
+/** Published documents by slug, in the given order. */
+async function documentsBySlug(slugs: string[]): Promise<ListDocument[]> {
+  if (!slugs.length) return [];
+  const docs = await prisma.hpDocument.findMany({
+    where: { slug: { in: slugs }, status: "PUBLISHED", ...(showSyntheticRecords() ? {} : { isSynthetic: false }) },
+    include: listInclude,
+  });
+  const bySlug = new Map(docs.map((d) => [d.slug, d]));
+  return slugs.flatMap((s) => (bySlug.has(s) ? [bySlug.get(s)!] : []));
+}
+
+export async function askHub(question: string, countrySlug?: string, history: AiTurn[] = [], contextSlugs: string[] = []): Promise<AiAnswer> {
+  // A follow-up keeps the documents already in the conversation (same order, so [D1]… still match)
+  // and adds any new matches for the new question.
+  const kept = await documentsBySlug(contextSlugs);
+  const found = await retrieveForQuestion(history.length ? `${history[0].q} ${question}` : question, { countrySlug, take: 8 });
+  const docs = [...kept, ...found.filter((d) => !kept.some((k) => k.id === d.id))].slice(0, Math.max(8, kept.length + 2));
   if (!docs.length) {
     return {
       answer:
@@ -319,6 +347,6 @@ export async function askHub(question: string, countrySlug?: string): Promise<Ai
     };
   }
   const { block, sources } = await buildContext(null, docs.map(withKeywords), { otherChars: EXCERPT_CHARS });
-  const answer = await ask(block, `Question from an HP-Hub visitor:\n${question}`);
-  return { answer, sources: cited(answer, sources) };
+  const answer = await ask(block, history.length ? question : `Question from an HP-Hub visitor:\n${question}`, history);
+  return { answer, sources: cited(answer, sources), context: docs.map((d) => d.slug) };
 }
