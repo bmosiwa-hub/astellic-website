@@ -2,14 +2,18 @@
 
 import { useRef, useState } from "react";
 import type { AiSourceView } from "./AiAnswer";
+import type { AiQuota } from "./useAiAccess";
 
 export interface AiResult {
   answer: string;
   sources: AiSourceView[];
 }
 
-/** Sends a request to the HP-Hub AI route and tracks loading, result and error. */
-export function useAiRequest() {
+/**
+ * Sends a request to the HP-Hub AI route and tracks loading, result and error.
+ * Every response carries the visitor's updated allowance, passed to `onQuota`.
+ */
+export function useAiRequest(onQuota?: (q: AiQuota) => void) {
   const [loading, setLoading] = useState<string | null>(null);
   const [result, setResult] = useState<AiResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,8 +30,16 @@ export function useAiRequest() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const data = (await res.json().catch(() => ({}))) as Partial<AiResult> & { error?: string };
+      const data = (await res.json().catch(() => ({}))) as Partial<AiResult> & {
+        error?: string;
+        quota?: AiQuota;
+        quotaExhausted?: boolean;
+        needsVerification?: boolean;
+      };
+      if (data.quota) onQuota?.(data.quota);
       if (id !== seq.current) return;
+      // When the allowance is used up or verification is needed, the gate shows what to do.
+      if (data.quotaExhausted || data.needsVerification) return;
       if (!res.ok || !data.answer) setError(data.error ?? "The assistant couldn't answer just now. Please try again.");
       else setResult({ answer: data.answer, sources: data.sources ?? [] });
     } catch {

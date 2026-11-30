@@ -2505,3 +2505,38 @@ model HpOutreachRequest {
 
   @@index([status, reminderDueAt])
 }
+
+// ── HP-Hub AI assistant access ─────────────────────────────────────────────────
+// Visitors verify an email address to use the AI assistant; each address gets a
+// monthly allowance of questions. Question text is not stored.
+
+model HpAiUser {
+  id         String         @id @default(cuid())
+  email      String         @unique
+  verifiedAt DateTime?
+  createdAt  DateTime       @default(now())
+  questions  HpAiQuestion[]
+}
+
+model HpAiCode {
+  id        String   @id @default(cuid())
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
+model HpAiQuestion {
+  id         String   @id @default(cuid())
+  userId     String
+  user       HpAiUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode       String
+  documentId String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

@@ -18,6 +18,8 @@ interface MailOptions {
   to: string | string[];
   subject: string;
   html: string;
+  /** Sender display name; the address stays the configured sender. */
+  fromName?: string;
 }
 
 const MAIL_FROM = process.env.MAIL_FROM ?? `"Astellic Finance" <${process.env.SMTP_USER ?? "finance@astellic.com"}>`;
@@ -31,8 +33,9 @@ const MAIL_FROM = process.env.MAIL_FROM ?? `"Astellic Finance" <${process.env.SM
  * on Office 365 basic auth, which Microsoft is phasing out); otherwise falls back
  * to SMTP. Returns true on success.
  */
-export async function sendMail({ to, subject, html }: MailOptions): Promise<boolean> {
+export async function sendMail({ to, subject, html, fromName }: MailOptions): Promise<boolean> {
   const recipients = Array.isArray(to) ? to : [to];
+  const from = fromName ? `"${fromName.replace(/["\\]/g, "")}" <${process.env.SMTP_USER ?? "finance@astellic.com"}>` : MAIL_FROM;
 
   // ── Preferred path: Resend HTTP API (no SMTP basic-auth dependency) ──────────
   if (process.env.RESEND_API_KEY) {
@@ -43,7 +46,7 @@ export async function sendMail({ to, subject, html }: MailOptions): Promise<bool
           Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ from: MAIL_FROM, to: recipients, subject, html }),
+        body: JSON.stringify({ from, to: recipients, subject, html }),
       });
       if (!res.ok) {
         console.error(`[mail] Resend send failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
@@ -62,7 +65,7 @@ export async function sendMail({ to, subject, html }: MailOptions): Promise<bool
     return false;
   }
   try {
-    await transporter.sendMail({ from: MAIL_FROM, to: recipients.join(", "), subject, html });
+    await transporter.sendMail({ from, to: recipients.join(", "), subject, html });
     return true;
   } catch (err) {
     console.error("[mail] SMTP send failed:", err, "| subject:", subject);
