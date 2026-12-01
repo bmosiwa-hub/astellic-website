@@ -22,7 +22,7 @@ const INDEX: SearchItem[] = [
   { title: "Our Approach",        href: "/approach",                category: "Pages",          desc: "6-stage value delivery model from evidence to impact." },
   { title: "Our Projects",        href: "/our-projects",            category: "Pages",          desc: "Case narratives, track record, capability demonstrated." },
   { title: "Insights",            href: "/insights",                category: "Pages",          desc: "Implementation briefs, MERL insights, policy commentary, perspectives." },
-  { title: "Contact",             href: "/contact",                 category: "Pages",          desc: "Discuss an engagement, get in touch with Astellic." },
+  { title: "Contact",             href: "/about/contact",                 category: "Pages",          desc: "Discuss an engagement, get in touch with Astellic." },
   { title: "Resources",           href: "/resources",               category: "Pages",          desc: "Tools, templates, guides, downloads." },
 
   /* Services — Pillar 01 */
@@ -124,7 +124,7 @@ const SHORTCUTS = [
   { label: "Health systems",     href: "/what-we-do/policy/systems-strengthening" },
   { label: "Adaptive MEAL",      href: "/what-we-do/evidence/evaluation-learning" },
   { label: "DQA",                href: "/what-we-do/evidence/data-quality"      },
-  { label: "Get in touch",       href: "/contact"                               },
+  { label: "Get in touch",       href: "/about/contact"                               },
 ];
 
 /* ── Modal ────────────────────────────────────────────────────────────────── */

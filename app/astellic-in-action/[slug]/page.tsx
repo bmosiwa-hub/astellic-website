@@ -171,7 +171,7 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
               {story.cta}
             </h2>
             <Link
-              href="/contact"
+              href="/about/contact"
               className="inline-flex items-center justify-center gap-2 bg-brand-gold hover:bg-brand-gold/90 text-white font-semibold px-8 py-4 rounded text-base transition-all duration-200 hover:scale-[1.02]"
             >
               Discuss a challenge

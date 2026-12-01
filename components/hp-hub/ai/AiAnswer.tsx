@@ -122,7 +122,7 @@ export function AiDisclaimer() {
 
 /** "Need deeper analysis?" prompt leading to the Astellic contact page. */
 export function DeeperAnalysisCta({ topic }: { topic?: string }) {
-  const href = `/contact${topic ? `?subject=${encodeURIComponent(topic.slice(0, 200))}` : ""}`;
+  const href = `/about/contact${topic ? `?subject=${encodeURIComponent(topic.slice(0, 200))}` : ""}`;
   return (
     <div className="rounded-lg bg-brand-navy text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
       <div className="min-w-0">

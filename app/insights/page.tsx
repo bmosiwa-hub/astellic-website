@@ -149,7 +149,7 @@ export default function InsightsPage() {
                 explain how it actually functions, we would like to hear from you.
               </p>
               <Link
-                href="/contact"
+                href="/about/contact"
                 className="inline-flex items-center gap-2 border border-brand-navy text-brand-navy hover:bg-brand-navy hover:text-white px-6 py-3 rounded font-semibold text-sm transition-colors"
               >
                 Take part in the conversation
@@ -167,7 +167,7 @@ export default function InsightsPage() {
               Working through a complex development challenge?
             </h2>
             <Link
-              href="/contact"
+              href="/about/contact"
               className="inline-flex items-center justify-center gap-2 bg-brand-gold hover:bg-brand-gold/90 text-white font-semibold px-8 py-4 rounded text-base transition-all duration-200 hover:scale-[1.02]"
             >
               Discuss a challenge

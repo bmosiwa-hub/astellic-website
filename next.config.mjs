@@ -26,6 +26,8 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // Contact moved under About; old links (and their ?subject=) keep working.
+      { source: "/contact", destination: "/about/contact", permanent: true },
       // The Astelfin company room was removed — send old bookmarks/history
       // to the Astellic overview instead of a 404.
       {

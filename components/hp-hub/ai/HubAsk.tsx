@@ -64,7 +64,7 @@ export default function HubAsk({
     <div className="space-y-5">
       <AiConversation
         access={access}
-        contactTopic={question.trim() ? `More questions: ${question.trim()}` : "More questions for HP-Hub"}
+        contactTopic={question.trim() ? `More questions or deeper analysis: ${question.trim()}` : "More questions or deeper analysis (HP-Hub)"}
         followUp={{ mode: "hub", country: country || undefined }}
         start={(ask, busy) => {
           askRef.current = ask;
@@ -126,7 +126,6 @@ export default function HubAsk({
           );
         }}
       />
-      {!compact && <DeeperAnalysisCta topic={question.trim() ? `Deeper analysis: ${question.trim()}` : "Deeper analysis of health policy evidence"} />}
     </div>
   );
 }

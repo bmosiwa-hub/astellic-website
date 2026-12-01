@@ -50,7 +50,7 @@ export default function Footer() {
 
           </div>
           <Link
-            href="/contact"
+            href="/about/contact"
             className="inline-flex items-center gap-2 bg-brand-gold hover:bg-brand-gold/90 text-white font-semibold px-6 py-3 rounded text-sm transition-colors whitespace-nowrap"
           >
             Discuss an Engagement
@@ -170,7 +170,7 @@ export default function Footer() {
             </a>
             <p className="text-sm mb-4">Lilongwe, Malawi / Pan-African</p>
             <Link
-              href="/contact"
+              href="/about/contact"
               className="inline-flex items-center gap-1.5 text-brand-gold text-xs font-semibold hover:underline"
             >
               Send an enquiry →
@@ -248,7 +248,7 @@ export default function Footer() {
           <span>© {new Date().getFullYear()} Astellic. All rights reserved. Lilongwe, Malawi.</span>
           <div className="flex items-center gap-4">
             <Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
-            <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>
+            <Link href="/about/contact" className="hover:text-white transition-colors">Contact</Link>
             <Link href="/why-astellic" className="hover:text-white transition-colors">Why Astellic</Link>
           </div>
         </div>

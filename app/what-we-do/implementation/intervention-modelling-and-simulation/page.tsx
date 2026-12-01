@@ -94,7 +94,7 @@ export default function InterventionModellingSimulationPage() {
             <p className="text-brand-muted text-sm">We work with donors, governments, and programme management units.</p>
           </div>
           <div className="flex gap-3">
-            <Link href="/contact" className="bg-brand-gold hover:bg-brand-gold/90 text-white px-6 py-2.5 rounded font-medium text-sm transition-colors">
+            <Link href="/about/contact" className="bg-brand-gold hover:bg-brand-gold/90 text-white px-6 py-2.5 rounded font-medium text-sm transition-colors">
               Discuss Intervention Modelling
             </Link>
             <Link href="/what-we-do/implementation" className="bg-brand-green text-white px-6 py-2.5 rounded font-medium text-sm hover:bg-brand-green/90 transition-colors">

@@ -322,7 +322,7 @@ function ExpandPanel({
         {/* CTA */}
         <div className="mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row gap-3">
           <Link
-            href="/contact"
+            href="/about/contact"
             className="inline-flex items-center justify-center gap-2 bg-brand-gold hover:bg-brand-gold/90 text-white font-semibold px-6 py-2.5 rounded text-sm transition-colors"
           >
             Start a Conversation

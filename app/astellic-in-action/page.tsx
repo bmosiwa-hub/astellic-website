@@ -143,7 +143,7 @@ export default function AstellicInActionPage() {
               Tell us what you&rsquo;re working on. We&rsquo;ll tell you honestly whether we can help.
             </p>
             <Link
-              href="/contact"
+              href="/about/contact"
               className="inline-flex items-center justify-center gap-2 bg-brand-gold hover:bg-brand-gold/90 text-white font-semibold px-8 py-4 rounded text-base transition-all duration-200 hover:scale-[1.02]"
             >
               Discuss a challenge

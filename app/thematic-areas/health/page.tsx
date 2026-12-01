@@ -116,7 +116,7 @@ export default function HealthPage() {
           </FadeUp>
           <FadeUp delay={200}>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/contact" className="bg-brand-gold hover:bg-brand-gold/90 text-white px-8 py-3 rounded font-medium text-lg transition-colors">
+            <Link href="/about/contact" className="bg-brand-gold hover:bg-brand-gold/90 text-white px-8 py-3 rounded font-medium text-lg transition-colors">
               Get in Touch
             </Link>
             <Link href="/thematic-areas" className="bg-brand-navy text-white hover:bg-brand-navy/90 px-8 py-3 rounded font-medium text-lg transition-colors">

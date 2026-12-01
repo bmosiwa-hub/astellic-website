@@ -29,11 +29,10 @@ const workWithUsItems = [
   { label: "Join Our Roster",       href: "/join-our-roster"      },
 ];
 
-const whoWeAreItems = [
-  { label: "About Astellic",        href: "/about"               },
-  { label: "Vision & Mission",      href: "/about/vision-mission" },
-  { label: "Our Team",              href: "/about/our-team"       },
-  { label: "Astellic Social Impact Lab (ASIL)", href: "/asil"    },
+const aboutItems = [
+  { label: "Vision & Mission", href: "/about/vision-mission" },
+  { label: "Our Team",         href: "/about/our-team"       },
+  { label: "Contact Us",       href: "/about/contact"        },
 ];
 
 /* ── Simple flat dropdown ── */
@@ -238,19 +237,7 @@ export default function Header() {
             Insights
           </Link>
 
-          <Link
-            href="/about/our-team"
-            className="text-gray-300 hover:text-white transition-colors text-sm font-medium"
-          >
-            People
-          </Link>
-
-          <Link
-            href="/about"
-            className="text-gray-300 hover:text-white transition-colors text-sm font-medium"
-          >
-            About
-          </Link>
+          <FlatDropdown label="About" items={aboutItems} />
 
           <Link
             href="/hp-hub"
@@ -277,7 +264,7 @@ export default function Header() {
           </button>
 
           <Link
-            href="/contact"
+            href="/about/contact"
             className="bg-brand-gold hover:bg-brand-gold/90 text-white px-5 py-2 rounded text-sm font-semibold transition-all duration-200 hover:shadow-lg hover:shadow-brand-gold/25"
           >
             Get in Touch
@@ -354,13 +341,28 @@ export default function Header() {
             Insights
           </Link>
 
-          <Link href="/about/our-team" className="py-3 text-gray-300 hover:text-white text-sm font-medium border-b border-white/10" onClick={closeMobile}>
-            People
-          </Link>
-
-          <Link href="/about" className="py-3 text-gray-300 hover:text-white text-sm font-medium border-b border-white/10" onClick={closeMobile}>
-            About
-          </Link>
+          {/* About */}
+          <div className="border-b border-white/10">
+            <button
+              className="flex items-center justify-between w-full py-3 text-gray-300 hover:text-white text-sm font-medium"
+              onClick={() => setWhoWeAreOpen(!whoWeAreOpen)}
+              aria-expanded={whoWeAreOpen}
+            >
+              About
+              <svg className={`w-4 h-4 transition-transform ${whoWeAreOpen ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            {whoWeAreOpen && (
+              <div className="pl-4 pb-2 flex flex-col gap-1 border-l border-white/20">
+                {aboutItems.map((item) => (
+                  <Link key={item.href} href={item.href} className="text-gray-400 hover:text-white py-1.5 text-sm" onClick={closeMobile}>
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
 
           <Link href="/hp-hub" className="py-3 text-gray-300 hover:text-white text-sm font-medium border-b border-white/10" onClick={closeMobile}>
             Policy Hub
@@ -378,7 +380,7 @@ export default function Header() {
           </button>
 
           <Link
-            href="/contact"
+            href="/about/contact"
             className="mt-2 bg-brand-gold text-white font-semibold py-3 px-5 rounded text-sm text-center"
             onClick={closeMobile}
           >

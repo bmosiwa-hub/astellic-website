@@ -94,7 +94,7 @@ export default function KnowledgeTranslationPage() {
             <p className="text-brand-muted text-sm">We work with research teams, governments, and programme leads.</p>
           </div>
           <div className="flex gap-3">
-            <Link href="/contact" className="bg-brand-gold hover:bg-brand-gold/90 text-white px-6 py-2.5 rounded font-medium text-sm transition-colors">
+            <Link href="/about/contact" className="bg-brand-gold hover:bg-brand-gold/90 text-white px-6 py-2.5 rounded font-medium text-sm transition-colors">
               Discuss Knowledge Translation
             </Link>
             <Link href="/what-we-do/policy" className="bg-brand-teal text-white px-6 py-2.5 rounded font-medium text-sm hover:bg-brand-teal/90 transition-colors">

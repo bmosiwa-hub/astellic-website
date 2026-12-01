@@ -177,7 +177,7 @@ export default function ASILPage() {
               </svg>
             </Link>
             <Link
-              href="/contact"
+              href="/about/contact"
               className="inline-flex items-center gap-2 border border-white/30 hover:border-white/60 text-white font-semibold px-7 py-3.5 rounded transition-all duration-200 text-sm hover:bg-white/5"
             >
               Request a Partnership Discussion
@@ -575,7 +575,7 @@ export default function ASILPage() {
           <FadeUp>
             <div className="mt-10 text-center">
               <Link
-                href="/contact"
+                href="/about/contact"
                 className="inline-flex items-center gap-2 border border-white/30 hover:border-brand-gold hover:bg-brand-gold/10 text-white font-semibold px-8 py-4 rounded-lg transition-all duration-200 text-sm"
               >
                 Discuss a Partnership or Collaboration
@@ -603,7 +603,7 @@ export default function ASILPage() {
                 </p>
                 <div className="flex flex-wrap gap-4">
                   <Link
-                    href="/contact"
+                    href="/about/contact"
                     className="inline-flex items-center gap-2 bg-brand-gold hover:bg-brand-gold/90 text-white font-semibold px-7 py-3.5 rounded transition-colors text-sm"
                   >
                     Discuss an Engagement or Partnership
@@ -612,7 +612,7 @@ export default function ASILPage() {
                     </svg>
                   </Link>
                   <Link
-                    href="/contact"
+                    href="/about/contact"
                     className="inline-flex items-center gap-2 border border-white/25 hover:border-white/50 text-white font-semibold px-7 py-3.5 rounded transition-colors text-sm"
                   >
                     Request Pilot 001 Concept Note

@@ -93,7 +93,7 @@ export default function ProgrammeDesignPage() {
             <p className="text-brand-muted text-sm">We work with donors, governments, and implementers.</p>
           </div>
           <div className="flex gap-3">
-            <Link href="/contact" className="bg-brand-gold hover:bg-brand-gold/90 text-white px-6 py-2.5 rounded font-medium text-sm transition-colors">
+            <Link href="/about/contact" className="bg-brand-gold hover:bg-brand-gold/90 text-white px-6 py-2.5 rounded font-medium text-sm transition-colors">
               Discuss Programme Design
             </Link>
             <Link href="/what-we-do/implementation" className="bg-brand-green text-white px-6 py-2.5 rounded font-medium text-sm hover:bg-brand-green/90 transition-colors">

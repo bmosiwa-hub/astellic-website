@@ -367,13 +367,13 @@ export default function BilateralDonorsPage() {
           <FadeUp delay={100}>
             <div className="flex flex-col sm:flex-row gap-4 justify-center mb-6">
               <Link
-                href="/contact"
+                href="/about/contact"
                 className="bg-brand-gold hover:bg-brand-gold/90 text-white font-semibold px-8 py-3.5 rounded transition-colors"
               >
                 Request an Implementation Readiness Review
               </Link>
               <Link
-                href="/contact"
+                href="/about/contact"
                 className="border border-white/30 hover:border-white text-white font-semibold px-8 py-3.5 rounded transition-colors"
               >
                 Discuss Portfolio Advisory

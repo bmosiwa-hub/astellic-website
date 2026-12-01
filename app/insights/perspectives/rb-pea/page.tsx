@@ -74,7 +74,7 @@ export default function RbPeaPage() {
               <a href={PDF} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 bg-brand-gold hover:bg-brand-gold/90 text-white px-7 py-3.5 rounded font-semibold text-sm transition-colors">
                 Download the brief (PDF)
               </a>
-              <Link href="/contact" className="inline-flex items-center justify-center gap-2 border border-white/30 hover:border-white text-white px-7 py-3.5 rounded font-semibold text-sm transition-colors">
+              <Link href="/about/contact" className="inline-flex items-center justify-center gap-2 border border-white/30 hover:border-white text-white px-7 py-3.5 rounded font-semibold text-sm transition-colors">
                 Discuss applying RB-PEA
               </Link>
             </div>

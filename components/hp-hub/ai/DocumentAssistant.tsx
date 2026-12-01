@@ -41,7 +41,7 @@ export default function DocumentAssistant({
       {enabled ? (
         <AiConversation
           access={access}
-          contactTopic={`More questions about “${title}”`}
+          contactTopic={`More questions or deeper analysis: “${title}”`}
           followUp={{ mode: "question", slug }}
           start={(ask, busy) => (
             <div className="space-y-3">
@@ -101,7 +101,7 @@ export default function DocumentAssistant({
         <p className="text-sm text-brand-muted">The AI assistant isn&rsquo;t available right now.</p>
       )}
 
-      <DeeperAnalysisCta topic={`Deeper analysis of “${title}”`} />
+      {!enabled && <DeeperAnalysisCta topic={`Deeper analysis of “${title}”`} />}
     </section>
   );
 }

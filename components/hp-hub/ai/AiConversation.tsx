@@ -157,7 +157,7 @@ export default function AiConversation({
           </form>
         )}
       </AiAccessGate>
-      <AiFinePrint />
+      <AiFinePrint contactTopic={contactTopic} />
     </div>
   );
 }

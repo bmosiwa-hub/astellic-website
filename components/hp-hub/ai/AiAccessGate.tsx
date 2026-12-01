@@ -13,16 +13,31 @@ function resetLabel(iso: string) {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 }
 
-/** Fine print shown under the question space. */
-export function AiFinePrint({ limit = 5 }: { limit?: number }) {
+/** The main Astellic contact page, with the topic pre-filled in the message. */
+export function contactHref(topic?: string) {
+  return `/about/contact${topic ? `?subject=${encodeURIComponent(topic.slice(0, 200))}` : ""}`;
+}
+
+/** Fine print shown under the question space, then a prominent way to contact Astellic. */
+export function AiFinePrint({ limit = 5, contactTopic }: { limit?: number; contactTopic?: string }) {
   return (
-    <p className="text-xs leading-relaxed text-brand-muted">
-      To ask questions, verify your email address (once a day). Each verified email can ask up to {limit} questions a month.
-      Summaries, comparisons, questions and follow-up questions each count as one, and your allowance resets on the 1st of each
-      month. We use your email only to
-      verify you and count your questions; we don&rsquo;t store what you ask. Answers are AI-generated from HP-Hub&rsquo;s records and
-      may contain errors. For more questions or deeper analysis, contact Astellic.
-    </p>
+    <div className="space-y-4">
+      <p className="text-xs leading-relaxed text-brand-muted">
+        To ask questions, verify your email address (once a day). Each verified email can ask up to {limit} questions a month.
+        Summaries, comparisons, questions and follow-up questions each count as one, and your allowance resets on the 1st of each
+        month. We use your email only to verify you and count your questions; we don&rsquo;t store what you ask. Answers are
+        AI-generated from HP-Hub&rsquo;s records and may contain errors.
+      </p>
+      <div className="rounded-lg bg-brand-navy text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+        <p className="min-w-0 text-base font-semibold">For more questions or deeper analysis, contact Astellic.</p>
+        <Link
+          href={contactHref(contactTopic)}
+          className="shrink-0 inline-flex items-center justify-center h-11 px-6 rounded bg-brand-gold hover:bg-[#b8973f] text-white font-semibold"
+        >
+          Contact Astellic
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -133,7 +148,7 @@ export default function AiAccessGate({ access, contactTopic, children }: { acces
           Your allowance resets on {resetLabel(quota.resetsOn)}. For more questions or deeper analysis, Astellic&rsquo;s team can help.
         </p>
         <Link
-          href={`/contact?subject=${encodeURIComponent(contactTopic.slice(0, 200))}`}
+          href={contactHref(contactTopic)}
           className="inline-flex items-center justify-center h-11 px-5 rounded bg-brand-gold hover:bg-[#b8973f] text-white font-semibold"
         >
           Contact Astellic

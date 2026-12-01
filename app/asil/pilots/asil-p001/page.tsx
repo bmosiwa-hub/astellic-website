@@ -288,7 +288,7 @@ export default function ASILPilot001Page() {
 
               {/* CTA */}
               <Link
-                href="/contact"
+                href="/about/contact"
                 className="flex items-center justify-between bg-white border border-gray-200 hover:border-brand-gold rounded-xl p-5 group transition-colors"
               >
                 <div>
@@ -409,7 +409,7 @@ export default function ASILPilot001Page() {
                 </p>
                 <div className="flex flex-wrap gap-4">
                   <Link
-                    href="/contact"
+                    href="/about/contact"
                     className="inline-flex items-center gap-2 bg-brand-gold hover:bg-brand-gold/90 text-white font-semibold px-7 py-3.5 rounded transition-colors text-sm"
                   >
                     Request a Briefing or Partnership Discussion

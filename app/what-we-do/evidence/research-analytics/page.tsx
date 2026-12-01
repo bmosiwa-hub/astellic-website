@@ -89,7 +89,7 @@ export default function ResearchAnalyticsPage() {
             <p className="text-brand-muted text-sm">We work with governments, donors, and institutions.</p>
           </div>
           <div className="flex gap-3">
-            <Link href="/contact" className="bg-brand-gold hover:bg-brand-gold/90 text-white px-6 py-2.5 rounded font-medium text-sm transition-colors">
+            <Link href="/about/contact" className="bg-brand-gold hover:bg-brand-gold/90 text-white px-6 py-2.5 rounded font-medium text-sm transition-colors">
               Commission Research Support
             </Link>
             <Link href="/what-we-do/evidence" className="bg-brand-navy text-white px-6 py-2.5 rounded font-medium text-sm hover:bg-brand-navy/90 transition-colors">

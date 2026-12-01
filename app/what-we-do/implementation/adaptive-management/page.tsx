@@ -98,7 +98,7 @@ export default function AdaptiveManagementPage() {
             </p>
           </div>
           <div className="flex gap-3 shrink-0">
-            <Link href="/contact" className="bg-brand-gold hover:bg-brand-gold/90 text-white px-6 py-2.5 rounded font-medium text-sm transition-colors">
+            <Link href="/about/contact" className="bg-brand-gold hover:bg-brand-gold/90 text-white px-6 py-2.5 rounded font-medium text-sm transition-colors">
               Start a Conversation
             </Link>
             <Link href="/what-we-do/implementation" className="bg-white/10 hover:bg-white/20 text-white px-6 py-2.5 rounded font-medium text-sm transition-colors">

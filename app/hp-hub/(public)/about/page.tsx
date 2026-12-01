@@ -82,7 +82,7 @@ export default function AboutPage() {
             on that document&rsquo;s page. We review these requests promptly and reply by email.
           </p>
           <p>
-            For anything else, <Link href="/contact" className="text-brand-teal underline-offset-4 hover:underline">contact Astellic</Link>.
+            For anything else, <Link href="/about/contact" className="text-brand-teal underline-offset-4 hover:underline">contact Astellic</Link>.
           </p>
         </div>
 
