@@ -6,13 +6,7 @@ import { DocumentList } from "@/components/hp-hub/DocumentList";
 import HubAsk from "@/components/hp-hub/ai/HubAsk";
 import { aiConfigured } from "@/lib/hp-hub/ai";
 import { currentAiUser, quotaFor } from "@/lib/hp-hub/ai-access";
-import {
-  countPublicDocuments,
-  getCountriesWithCounts,
-  getFilterPanelProps,
-  getRecentDocuments,
-  getThemesWithCounts,
-} from "@/lib/hp-hub/queries";
+import { countPublicDocuments, getFilterPanelProps, getRecentDocuments } from "@/lib/hp-hub/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -23,37 +17,13 @@ export const metadata: Metadata = {
 };
 
 
-// Featured on the homepage; every theme stays available on /hp-hub/themes.
-const FEATURED_THEME_SLUGS = [
-  "health-systems-strengthening",
-  "health-financing",
-  "health-governance",
-  "primary-health-care",
-  "hiv-aids",
-  "maternal-and-newborn-health",
-  "tuberculosis",
-  "digital-health",
-];
-
-const LAUNCH_COUNTRY = "malawi";
-
-function plural(n: number, one: string, many = `${one}s`) {
-  return `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
-}
-
 export default async function HpHubHome() {
-  const [total, countries, themes, recent, panelData] = await Promise.all([
+  const [total, recent, panelData] = await Promise.all([
     countPublicDocuments(),
-    getCountriesWithCounts(),
-    getThemesWithCounts(),
-    getRecentDocuments(6),
+    getRecentDocuments(8),
     getFilterPanelProps(),
   ]);
   const aiQuota = aiConfigured() ? await quotaFor(await currentAiUser()) : null;
-
-  // Show the launch country always; other countries only once they hold documents.
-  const shownCountries = countries.filter((c) => c.slug === LAUNCH_COUNTRY || c.count > 0);
-  const featuredThemes = FEATURED_THEME_SLUGS.map((s) => themes.find((t) => t.slug === s)).filter((t): t is NonNullable<typeof t> => !!t);
 
   return (
     <>
@@ -104,65 +74,7 @@ export default async function HpHubHome() {
       )}
 
       <div className="px-4 sm:px-6 py-12 sm:py-16 space-y-14 sm:space-y-16">
-        {/* ── B. Explore by country ────────────────────────────────────────── */}
-        {shownCountries.length > 0 && (
-          <section aria-labelledby="countries" className="max-w-6xl mx-auto">
-            <div className="flex items-baseline justify-between gap-4 mb-5">
-              <h2 id="countries" className="text-xl sm:text-2xl font-bold text-brand-navy">
-                Explore by country
-              </h2>
-              <Link href="/hp-hub/countries" className="text-sm font-semibold text-brand-teal hover:text-brand-navy">
-                All countries →
-              </Link>
-            </div>
-            <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {shownCountries.map((c) => (
-                <li key={c.id}>
-                  <Link
-                    href={`/hp-hub/${c.slug}`}
-                    className="group block h-full rounded-lg border border-gray-200 p-5 hover:border-brand-navy hover:shadow-sm transition"
-                  >
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="text-lg font-bold text-brand-navy group-hover:text-brand-teal">{c.name}</span>
-                      <span className="text-sm text-brand-muted">{c.count > 0 ? plural(c.count, "document") : "Collection growing"}</span>
-                    </span>
-                    {c.intro && <span className="block text-sm text-brand-muted leading-relaxed mt-2 line-clamp-2">{c.intro}</span>}
-                    <span className="block text-sm font-semibold text-brand-teal mt-3">Explore {c.name} →</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {/* ── C. Explore by theme ──────────────────────────────────────────── */}
-        {featuredThemes.length > 0 && (
-          <section aria-labelledby="themes" className="max-w-6xl mx-auto">
-            <div className="flex items-baseline justify-between gap-4 mb-5">
-              <h2 id="themes" className="text-xl sm:text-2xl font-bold text-brand-navy">
-                Explore by theme
-              </h2>
-              <Link href="/hp-hub/themes" className="text-sm font-semibold text-brand-teal hover:text-brand-navy">
-                Explore all themes →
-              </Link>
-            </div>
-            <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              {featuredThemes.map((t) => (
-                <li key={t.id}>
-                  <Link
-                    href={`/hp-hub/themes/${t.slug}`}
-                    className="group flex h-full min-h-[4.5rem] flex-col justify-between gap-1 rounded-lg bg-brand-light px-4 py-3.5 hover:bg-gray-200/70 transition-colors"
-                  >
-                    <span className="font-semibold text-brand-navy leading-snug group-hover:text-brand-teal">{t.name}</span>
-                    {t.count > 0 && <span className="text-xs text-brand-muted">{plural(t.count, "document")}</span>}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {/* ── D. Recently added ────────────────────────────────────────────── */}
+        {/* ── B. Recently added ────────────────────────────────────────────── */}
         <section aria-labelledby="recent" className="max-w-6xl mx-auto">
           {recent.length > 0 ? (
             <>
@@ -201,7 +113,7 @@ export default async function HpHubHome() {
           )}
         </section>
 
-        {/* ── E. Contribute ────────────────────────────────────────────────── */}
+        {/* ── C. Contribute ────────────────────────────────────────────────── */}
         <section aria-labelledby="contribute" className="max-w-6xl mx-auto border-t border-gray-200 pt-10 sm:flex sm:items-center sm:justify-between sm:gap-8">
           <div>
             <h2 id="contribute" className="text-lg font-bold text-brand-navy">
