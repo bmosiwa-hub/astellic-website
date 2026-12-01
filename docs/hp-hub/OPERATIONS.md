@@ -117,3 +117,15 @@ Every panel ends with a "Need deeper analysis? Contact Astellic" link to `/conta
 - Testing accounts: addresses listed (comma-separated) in the Vercel variable `HP_HUB_AI_UNLIMITED_EMAILS` have no monthly limit. They must still verify the address, and their questions are still logged.
 - There is also a per-IP backstop of 30 requests an hour, plus limits on how many codes can be requested.
 - Watch spend in the Anthropic Console, and set a monthly spend limit there.
+
+## Document cover thumbnails
+
+Public document lists show each document as a cover card in a grid. Descriptions appear only on the document's own page.
+
+- **Where they come from.** The cover is the first page of the PDF, drawn in an admin's browser with Mozilla PDF.js (`pdfjs-dist`, lib/hp-hub/pdf-thumbnail.ts). It is saved as a small JPEG in Blob storage (`hp-hub/<env>/thumbnails/`), and `HpDocument.thumbnailPath` records it (migration `20261201000000_hp_document_thumbnail`).
+- **When they're made.**
+  - Automatically during bulk upload.
+  - Automatically when an admin opens a PDF document that has none.
+  - Through the "Generate thumbnails" bar on Admin → Documents, for older records.
+  - Replacing or removing a file clears the old thumbnail; deleting a document deletes it.
+- **Who sees them.** `/hp-hub/documents/[slug]/thumbnail` serves a cover only when the document's file is publicly downloadable. Every other record shows a designed cover (type, title, publisher, year), so restricted content isn't shown through its cover.

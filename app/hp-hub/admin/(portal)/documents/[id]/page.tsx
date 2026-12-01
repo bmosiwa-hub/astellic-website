@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import DocumentForm from "@/components/hp-hub/admin/DocumentForm";
+import { AutoThumbnail } from "@/components/hp-hub/admin/ThumbnailGenerator";
 import { PageHeader, Panel, Pill, STATUS_TONE, fmtDate, Flash, btnPrimary, btnSecondary, btnDanger, inputCls, Notice } from "@/components/hp-hub/admin/ui";
 import { prisma } from "@/lib/prisma";
 import { requireHpPage } from "@/lib/hp-hub/auth";
@@ -53,6 +54,7 @@ export default async function EditDocumentPage({ params, searchParams }: { param
 
   return (
     <div>
+      {doc.fileType === "application/pdf" && doc.storagePath && !doc.thumbnailPath && can(actor.role, "document.create") && <AutoThumbnail id={doc.id} />}
       <PageHeader
         title={doc.title}
         back={{ href: "/hp-hub/admin/documents", label: "Documents" }}

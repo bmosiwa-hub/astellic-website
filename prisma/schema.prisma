@@ -2257,6 +2257,7 @@ model HpDocument {
   fileName           String?
   fileType           String? // MIME type
   fileSize           Int? // bytes
+  thumbnailPath      String? // cover image (first page, JPEG) in storage; served via /hp-hub/documents/[slug]/thumbnail
   // Rights & access
   accessType         HpAccessType         @default(EXTERNAL)
   rightsStatement    String?

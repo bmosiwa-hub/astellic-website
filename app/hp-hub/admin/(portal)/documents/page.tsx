@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireHpPage } from "@/lib/hp-hub/auth";
 import { ACCESS_LABELS, STATUS_LABELS, VERIFICATION_LABELS } from "@/lib/hp-hub/constants";
 import { can } from "@/lib/hp-hub/permissions";
+import ThumbnailGenerator from "@/components/hp-hub/admin/ThumbnailGenerator";
 
 export const metadata = { title: "Documents" };
 
@@ -39,7 +40,7 @@ export default async function DocumentsAdminPage({ searchParams }: { searchParam
       : {}),
   };
 
-  const [docs, total, countries] = await Promise.all([
+  const [docs, total, countries, needThumbs] = await Promise.all([
     prisma.hpDocument.findMany({
       where,
       orderBy: { updatedAt: "desc" },
@@ -53,6 +54,15 @@ export default async function DocumentsAdminPage({ searchParams }: { searchParam
     }),
     prisma.hpDocument.count({ where }),
     prisma.hpCountry.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
+    // PDFs without a cover thumbnail yet (generated in the admin's browser).
+    can(actor.role, "document.create")
+      ? prisma.hpDocument.findMany({
+          where: { fileType: "application/pdf", storagePath: { not: null }, thumbnailPath: null },
+          select: { id: true, title: true },
+          orderBy: { updatedAt: "desc" },
+          take: 200,
+        })
+      : Promise.resolve([]),
   ]);
 
   const qs = (overrides: Record<string, string | undefined>) => {
@@ -85,6 +95,7 @@ export default async function DocumentsAdminPage({ searchParams }: { searchParam
         }
       />
       <Flash ok={sp.ok} err={sp.err} />
+      <ThumbnailGenerator docs={needThumbs} />
 
       <form className="flex flex-wrap items-end gap-3 mb-4" action="/hp-hub/admin/documents">
         <div className="flex-1 min-w-56">

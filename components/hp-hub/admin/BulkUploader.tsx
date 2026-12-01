@@ -4,7 +4,9 @@ import Link from "next/link";
 import { upload } from "@vercel/blob/client";
 import { useEffect, useRef, useState } from "react";
 import { createDraftFromUpload, type BulkDraftResult } from "@/lib/hp-hub/admin/bulk-actions";
+import { saveThumbnail } from "@/lib/hp-hub/admin/thumbnail-actions";
 import { checkFileMeta, safeFileName } from "@/lib/hp-hub/files";
+import { renderPdfThumbnail } from "@/lib/hp-hub/pdf-thumbnail";
 import { formatFileSize } from "@/lib/hp-hub/text";
 
 type Status = "queued" | "uploading" | "filling" | "done" | "error";
@@ -77,6 +79,14 @@ export default function BulkUploader({
     patch(item.key, { status: "filling" });
     try {
       const result = await createDraftFromUpload({ fileUrl: url, fileName: f.name, countryId: countryRef.current });
+      // Cover thumbnail from the first page, drawn from the file already in the browser (best effort).
+      if (result.ok && result.id && check.mime === "application/pdf") {
+        try {
+          await saveThumbnail(result.id, await renderPdfThumbnail(await f.arrayBuffer()));
+        } catch {
+          /* the document is still created; the thumbnail can be generated later */
+        }
+      }
       patch(item.key, result.ok ? { status: "done", result } : { status: "error", error: result.error ?? "The draft couldn't be created." });
     } catch {
       patch(item.key, { status: "error", error: "The server didn't respond. Please try this file again." });

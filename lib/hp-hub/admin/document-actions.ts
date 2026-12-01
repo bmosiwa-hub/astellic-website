@@ -11,7 +11,7 @@ import { hpAudit, requireHp } from "../auth";
 import { auditSnapshot, createDocument, refreshSearchIndex, updateDocument, type FileFields } from "../documents";
 import { ADMIN_MAX_BYTES, ADMIN_MIME_TYPES, checkFileMeta } from "../files";
 import { can, canEditDocument, canTransition } from "../permissions";
-import { deleteFile, verifyUpload } from "../storage";
+import { deleteFile, STORAGE_PROVIDER, verifyUpload } from "../storage";
 import { documentInputSchema, fieldErrors, type FieldErrors } from "../validation";
 import { HOSTABLE_PERMISSIONS } from "../constants";
 
@@ -149,6 +149,11 @@ export async function saveDocument(_prev: DocFormState, formData: FormData): Pro
         removeFile: removeFile && !file,
         versionNote: String(formData.get("versionNote") ?? "").slice(0, 500) || null,
       });
+      // A new or removed file makes the old cover thumbnail stale; it's recreated from the new file.
+      if ((file || removeFile) && existing.thumbnailPath) {
+        await prisma.hpDocument.update({ where: { id: existing.id }, data: { thumbnailPath: null } });
+        await deleteFile(STORAGE_PROVIDER, existing.thumbnailPath);
+      }
       await hpAudit(actor, {
         action: "UPDATE",
         entityType: "HpDocument",
@@ -273,6 +278,7 @@ export async function deleteDocument(formData: FormData): Promise<void> {
   const before = await auditSnapshot(id);
   await prisma.hpDocument.delete({ where: { id } });
   await deleteFile(doc.storageProvider, doc.storagePath);
+  if (doc.thumbnailPath) await deleteFile(STORAGE_PROVIDER, doc.thumbnailPath);
   for (const v of doc.versions) await deleteFile(v.storageProvider, v.storagePath);
   await hpAudit(actor, { action: "DELETE", entityType: "HpDocument", entityId: id, previousValue: before });
   revalidatePublic(doc.slug);

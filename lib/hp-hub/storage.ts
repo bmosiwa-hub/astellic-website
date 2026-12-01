@@ -18,7 +18,7 @@
  *                        never-published) blob URL.
  */
 // Server-only module: it reads storage credentials from the environment.
-import { del, get, head } from "@vercel/blob";
+import { del, get, head, put } from "@vercel/blob";
 import { magicBytesMatch } from "./files";
 
 export const STORAGE_PROVIDER = "vercel-blob";
@@ -44,7 +44,7 @@ function envSegment(): string {
   return process.env.VERCEL_ENV === "production" ? "prod" : process.env.VERCEL_ENV === "preview" ? "preview" : "dev";
 }
 
-export type UploadArea = "documents" | "submissions" | "evidence";
+export type UploadArea = "documents" | "submissions" | "evidence" | "thumbnails";
 
 export function uploadPrefix(area: UploadArea): string {
   return `hp-hub/${envSegment()}/${area}/`;
@@ -138,4 +138,17 @@ export async function readFileBuffer(provider: string, path: string, limit: numb
     chunks.push(value);
   }
   return Buffer.concat(chunks);
+}
+
+/** Stores a document cover thumbnail (JPEG, written by the server, never uploaded by browsers directly). */
+export async function putThumbnail(documentId: string, jpeg: Buffer): Promise<StoredFile> {
+  const token = blobToken();
+  if (!token) throw new Error("File storage is not configured.");
+  const res = await put(`${uploadPrefix("thumbnails")}${documentId}.jpg`, jpeg, {
+    access: blobAccess(),
+    token,
+    contentType: "image/jpeg",
+    addRandomSuffix: true,
+  });
+  return { provider: STORAGE_PROVIDER, path: res.url, size: jpeg.length, contentType: "image/jpeg" };
 }
