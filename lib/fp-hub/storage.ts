@@ -19,7 +19,8 @@ export const PROVIDER = "vercel-blob";
 
 export function fpBlobToken(): string | undefined {
   const shared = process.env.VERCEL_ENV === "production" ? "" : process.env.BLOB_READ_WRITE_TOKEN;
-  const raw = process.env.FP_HUB_BLOB_TOKEN || shared || "";
+  // Vercel names the token FP_HUB_BLOB_TOKEN_READ_WRITE_TOKEN when the store is connected with prefix FP_HUB_BLOB_TOKEN.
+  const raw = process.env.FP_HUB_BLOB_TOKEN || process.env.FP_HUB_BLOB_TOKEN_READ_WRITE_TOKEN || shared || "";
   return raw.trim().replace(/^["']|["']$/g, "") || undefined;
 }
 

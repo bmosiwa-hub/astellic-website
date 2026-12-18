@@ -51,7 +51,7 @@ existing one.
 
 Vercel → **Storage** → **Create** → **Blob** → access **Private**, named e.g.
 `fp-hub-files`, connected to `astellic-website` for Production and Preview.
-Its token must be named **`FP_HUB_BLOB_TOKEN`**. If Vercel offers
+Its token must be named **`FP_HUB_BLOB_TOKEN`** (or `FP_HUB_BLOB_TOKEN_READ_WRITE_TOKEN`, the name Vercel gives it when connected with prefix `FP_HUB_BLOB_TOKEN`). If Vercel offers
 `BLOB_READ_WRITE_TOKEN`, use a custom name or prefix: that name is the
 website's shared store.
 
