@@ -1,0 +1,225 @@
+/**
+ * FP Financing Hub — starting reference lists, seeded by prisma/seed-fp-hub.ts.
+ *
+ * These are categories and definitions, not country data. Mechanism entries
+ * describe how a mechanism works in general; country examples and supporting
+ * evidence are left empty, to be filled from cited sources, and a mechanism's
+ * suitability is always assessed per country (FpCountryMechanism).
+ */
+
+export const SEED_MECHANISMS = [
+  {
+    code: "DOMESTIC_BUDGET",
+    name: "Domestic budget financing",
+    category: "Domestic public financing",
+    description: "Government funds FP through the annual budget, ideally through an identifiable FP or RH budget line.",
+    howItWorks: "FP costs are planned in the MTEF and annual budget, appropriated by parliament, released by the treasury and spent by the MoH, central medical stores or subnational governments.",
+    fpApplication: "Commodity procurement lines, FP service delivery within PHC budgets, programme management.",
+    financingSource: "General government revenue",
+  },
+  {
+    code: "EARMARKED_TAX",
+    name: "Earmarked taxes and levies",
+    category: "Domestic public financing",
+    description: "A tax or levy whose revenue, in whole or part, is ring-fenced for health or for FP.",
+    howItWorks: "Legislation or a policy decision directs a share of a specific revenue stream (e.g. a levy on a product or transaction) to a fund or budget line.",
+    fpApplication: "Can protect commodity financing from in-year cuts if the earmark reaches FP.",
+    financingSource: "Specific tax or levy revenue",
+  },
+  {
+    code: "NHI",
+    name: "National health insurance",
+    category: "Pooling and purchasing",
+    description: "A national scheme that pools contributions and/or tax funding to purchase a defined benefit package.",
+    howItWorks: "A purchaser pays providers for services in the benefit package; FP is covered if explicitly included.",
+    fpApplication: "Inclusion of FP services and commodities in the benefit package; provider payment for FP visits.",
+    financingSource: "Payroll contributions, premiums and/or tax transfers",
+  },
+  {
+    code: "SHI",
+    name: "Social health insurance",
+    category: "Pooling and purchasing",
+    description: "Contribution-based insurance, usually for formal-sector workers.",
+    howItWorks: "Mandatory contributions fund a scheme that reimburses providers for covered services.",
+    fpApplication: "Coverage of FP for members; limited reach where informality is high.",
+    financingSource: "Employer and employee contributions",
+  },
+  {
+    code: "STRATEGIC_PURCHASING",
+    name: "Strategic purchasing",
+    category: "Pooling and purchasing",
+    description: "Active decisions on which FP services to buy, from whom, and how to pay, linked to performance and need.",
+    howItWorks: "Purchasers use contracts, payment methods and benefit design to align provider incentives with FP objectives.",
+    fpApplication: "Contracting private or faith-based providers for FP; paying for long-acting methods.",
+  },
+  {
+    code: "RBF",
+    name: "Results-based financing",
+    category: "Pooling and purchasing",
+    description: "Payments to facilities, districts or governments conditional on verified results.",
+    howItWorks: "Funds are released against verified indicators (e.g. FP visits, method mix, commodity availability).",
+    fpApplication: "Performance-based financing including FP indicators; disbursement-linked indicators.",
+    financingSource: "Government and/or development partner funds",
+  },
+  {
+    code: "POOLED_PROCUREMENT",
+    name: "Pooled procurement",
+    category: "Commodity financing",
+    description: "Buying contraceptives through a pooled mechanism to lower prices and secure supply.",
+    howItWorks: "Countries procure through a global or regional mechanism, sometimes with matching or co-financing requirements.",
+    fpApplication: "Contraceptive commodity procurement; transition from donor-supplied to government-financed commodities.",
+  },
+  {
+    code: "DONOR_COFINANCING",
+    name: "Donor co-financing",
+    category: "External financing",
+    description: "Development partner funding conditional on, or matched by, government contributions.",
+    howItWorks: "Government commits a share that typically rises over time; partner funding is released when the government share is met.",
+    fpApplication: "Commodity co-financing and transition arrangements.",
+    financingSource: "Development partner and government funds",
+  },
+  {
+    code: "PPP",
+    name: "Public-private partnerships",
+    category: "Private sector",
+    description: "Contractual arrangements in which private actors deliver or finance FP services or supply chain functions.",
+    howItWorks: "Government contracts or partners with private providers, social marketing organisations or logistics firms.",
+    fpApplication: "Social marketing, private-sector service delivery, last-mile distribution.",
+  },
+  {
+    code: "INNOVATIVE",
+    name: "Innovative financing",
+    category: "Innovative finance",
+    description: "Non-traditional instruments that mobilise or front-load resources (e.g. guarantees, impact bonds, blended finance).",
+    howItWorks: "Investors or guarantors provide capital or risk cover; repayment or returns are linked to outcomes or future flows.",
+    fpApplication: "Volume guarantees for commodities; outcome-based instruments for FP services.",
+  },
+  {
+    code: "COMMUNITY",
+    name: "Community-based financing",
+    category: "Community financing",
+    description: "Community-level pooling such as mutual health organisations or revolving drug funds.",
+    howItWorks: "Members contribute small amounts to a local pool that pays for defined services or supplies.",
+    fpApplication: "Coverage of FP services at community level; usually small risk pools.",
+  },
+  {
+    code: "PHC_INTEGRATION",
+    name: "Integration into broader primary healthcare financing",
+    category: "Pooling and purchasing",
+    description: "Financing FP as part of PHC, rather than as a vertical programme.",
+    howItWorks: "FP is included in PHC budgets, essential packages, facility financing and capitation payments.",
+    fpApplication: "Protects FP within PHC; requires FP to be visible in PHC budgets and tracking.",
+  },
+] as const;
+
+/**
+ * Indicator definitions. resultLevel keeps financing inputs, processes,
+ * service outputs and population outcomes apart.
+ */
+export const SEED_INDICATORS = [
+  {
+    code: "MCPR_AW",
+    name: "Modern contraceptive prevalence rate (all women)",
+    resultLevel: "OUTCOME",
+    framework: "RESULTS_ACCOUNTABILITY",
+    unit: "%",
+    definition: "Percentage of women of reproductive age (15–49) using, or whose partner is using, a modern contraceptive method.",
+    numerator: "Women 15–49 using a modern method",
+    denominator: "All women 15–49",
+    preferredSources: "DHS, MICS, PMA, FP2030 / Track20 estimates",
+  },
+  {
+    code: "UNMET_NEED",
+    name: "Unmet need for family planning",
+    resultLevel: "OUTCOME",
+    framework: "RESULTS_ACCOUNTABILITY",
+    unit: "%",
+    definition: "Percentage of women 15–49 who want to stop or delay childbearing but are not using any contraceptive method. Record the population (all women / married or in-union women) with each value.",
+    numerator: "Women with unmet need",
+    denominator: "Women 15–49 in the stated population",
+    preferredSources: "DHS, MICS, PMA",
+  },
+  {
+    code: "DEMAND_SATISFIED",
+    name: "Demand satisfied by modern methods",
+    resultLevel: "OUTCOME",
+    framework: "RESULTS_ACCOUNTABILITY",
+    unit: "%",
+    definition: "Percentage of women with a demand for family planning whose demand is satisfied by a modern method.",
+    numerator: "Modern method users",
+    denominator: "Contraceptive users (any method) + women with unmet need",
+    preferredSources: "DHS, MICS, PMA, FP2030 / Track20 estimates",
+  },
+  {
+    code: "MOD_USERS",
+    name: "Number of modern method users",
+    resultLevel: "OUTCOME",
+    framework: "RESULTS_ACCOUNTABILITY",
+    unit: "women",
+    definition: "Estimated number of women using a modern method.",
+    preferredSources: "FP2030 / Track20 estimates",
+  },
+  {
+    code: "METHOD_MIX",
+    name: "Method mix (share of modern users by method)",
+    resultLevel: "OUTCOME",
+    framework: "RESULTS_ACCOUNTABILITY",
+    unit: "%",
+    definition: "Percentage of modern method users using each method. Record the method in the disaggregation field.",
+    numerator: "Users of the method",
+    denominator: "All modern method users",
+    preferredSources: "DHS, MICS, PMA",
+  },
+  {
+    code: "STOCKOUT",
+    name: "Stock-out rate at service delivery points",
+    resultLevel: "OUTPUT",
+    framework: "EXECUTION_SERVICE_DELIVERY",
+    unit: "%",
+    definition: "Percentage of service delivery points stocked out of a given contraceptive method on the day of assessment. Record the method in the disaggregation field.",
+    numerator: "SDPs stocked out of the method",
+    denominator: "SDPs expected to offer the method",
+    preferredSources: "LMIS, facility surveys, UNFPA SDP surveys",
+  },
+  {
+    code: "CYP",
+    name: "Couple-years of protection",
+    resultLevel: "OUTPUT",
+    framework: "EXECUTION_SERVICE_DELIVERY",
+    unit: "CYP",
+    definition: "Estimated protection provided by contraceptive methods distributed over a period, using standard conversion factors per method.",
+    preferredSources: "HMIS / LMIS distribution data",
+  },
+  {
+    code: "FP_BUDGET_LINE",
+    name: "Dedicated FP budget line exists",
+    resultLevel: "PROCESS",
+    framework: "RESOURCE_MOBILISATION",
+    unit: "yes/no (1/0)",
+    definition: "Whether the national budget contains an identifiable line for FP or contraceptive commodities in the period.",
+    preferredSources: "Approved budget estimates / programme-based budget",
+  },
+] as const;
+
+export const SEED_COMMODITIES = [
+  { code: "IMPLANT", name: "Implants", method: "Long-acting reversible" },
+  { code: "IUD", name: "Intrauterine devices", method: "Long-acting reversible" },
+  { code: "INJ_IM", name: "Injectables (DMPA-IM)", method: "Short-acting" },
+  { code: "INJ_SC", name: "Injectables (DMPA-SC)", method: "Short-acting" },
+  { code: "COC", name: "Combined oral contraceptives", method: "Short-acting" },
+  { code: "POP", name: "Progestin-only pills", method: "Short-acting" },
+  { code: "MALE_CONDOM", name: "Male condoms", method: "Barrier" },
+  { code: "FEMALE_CONDOM", name: "Female condoms", method: "Barrier" },
+  { code: "EC", name: "Emergency contraception", method: "Emergency" },
+  { code: "CONSUMABLES", name: "Insertion/removal consumables", method: null },
+  { code: "OTHER", name: "Other", method: null },
+] as const;
+
+/** Generic source categories. Named funders are added in the admin area as evidence requires. */
+export const SEED_SOURCES = [
+  { name: "Government: central budget", sourceType: "GOVERNMENT_DOMESTIC", isDomestic: true },
+  { name: "Government: subnational / district budgets", sourceType: "GOVERNMENT_DOMESTIC", isDomestic: true },
+  { name: "Households (out-of-pocket)", sourceType: "HOUSEHOLD_OUT_OF_POCKET", isDomestic: false },
+  { name: "Domestic private sector", sourceType: "DOMESTIC_PRIVATE", isDomestic: false },
+  { name: "Health insurance schemes", sourceType: "INSURANCE", isDomestic: false },
+] as const;

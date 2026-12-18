@@ -19,6 +19,7 @@ export const authConfig: NextAuthConfig = {
       if (session.user) {
         session.user.astelfinAccess = token.astelfinAccess !== false;
         session.user.hpRole = (token.hpRole as string | null | undefined) ?? null;
+        session.user.fpRole = (token.fpRole as string | null | undefined) ?? null;
       }
       return session;
     },

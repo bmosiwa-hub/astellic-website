@@ -97,6 +97,7 @@ model User {
   // active HpMember row; Astelfin access is this flag (existing users keep it).
   astelfinAccess    Boolean            @default(true)
   hpMember          HpMember?
+  fpMember          FpMember? // FP Financing Hub access (fp_financing_hub)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   auditLogs           AuditLog[]
@@ -2540,4 +2541,962 @@ model HpAiQuestion {
   createdAt  DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// FP FINANCING HUB  (www.astellic.com/fp_financing_hub)
+// Family planning financing intelligence platform. See docs/fp-hub/.
+//
+// Integrity rules enforced by the schema and lib/fp-hub:
+//  • Every figure keeps its source (document + page/table/sheet/row locator).
+//  • AI output is stored as an immutable `originalValue`; it only becomes data
+//    after a human approves it. Every status change is an FpValidationEvent.
+//  • Financing stages (commitment, allocation, release, expenditure) are a
+//    required enum, never free text, and are never summed together.
+//  • Amounts are kept in the reported currency; conversions are explicit.
+// ═════════════════════════════════════════════════════════════════════════════
+
+enum FpRole {
+  ADMIN
+  ANALYST
+  REVIEWER
+  READ_ONLY
+}
+
+enum FpCountryStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  UNDER_REVIEW
+  COMPLETE
+}
+
+enum FpSectionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  DRAFT_COMPLETE
+  REVIEWED
+}
+
+enum FpDocType {
+  BUDGET_DOCUMENT
+  EXPENDITURE_REPORT
+  NATIONAL_HEALTH_ACCOUNTS
+  RESOURCE_MAPPING
+  COSTED_IMPLEMENTATION_PLAN
+  FP2030_COMMITMENT
+  FINANCING_ROADMAP
+  POLICY_OR_STRATEGY
+  PROCUREMENT_OR_SUPPLY_PLAN
+  DONOR_REPORT
+  SURVEY_REPORT
+  RESEARCH_OR_EVALUATION
+  MEETING_OR_CONSULTATION_NOTE
+  DATASET
+  PRESENTATION
+  WEB_PAGE
+  OTHER
+}
+
+enum FpFileKind {
+  PDF
+  WORD
+  EXCEL
+  CSV
+  POWERPOINT
+  WEB_LINK
+  OTHER
+}
+
+enum FpExtractionStatus {
+  NOT_REQUESTED
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  BLOCKED_NO_AI_CONSENT
+}
+
+enum FpLocatorType {
+  PAGE
+  TABLE
+  SHEET_CELL
+  ROW
+  SECTION
+  SLIDE
+  URL
+}
+
+enum FpExtractKind {
+  FINANCING_FIGURE
+  BUDGET_ALLOCATION
+  BUDGET_RELEASE
+  EXPENDITURE
+  COMMITMENT
+  FUNDING_GAP
+  COSTED_REQUIREMENT
+  POLICY_COMMITMENT
+  ROADMAP_TARGET
+  INDICATOR_VALUE
+  RECOMMENDATION
+  IMPLEMENTATION_ARRANGEMENT
+  STAKEHOLDER_POSITION
+  CONTEXT
+  OTHER
+}
+
+/// Reported fact vs. the analyst's interpretation vs. a recommendation.
+enum FpStatementType {
+  REPORTED_FACT
+  ANALYTICAL_INTERPRETATION
+  RECOMMENDATION
+}
+
+enum FpOrigin {
+  AI_EXTRACTED
+  MANUAL
+  IMPORTED
+}
+
+/// PENDING_REVIEW → APPROVED | AMENDED (approved with edits) | REJECTED.
+/// SUPERSEDED marks an approved row replaced by a newer version.
+enum FpValidationStatus {
+  PENDING_REVIEW
+  APPROVED
+  AMENDED
+  REJECTED
+  REQUIRES_VALIDATION
+  SUPERSEDED
+}
+
+enum FpConfidence {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+/// The five financing stages. They are NOT interchangeable and are never summed together.
+enum FpFinancingStage {
+  COMMITMENT
+  APPROVED_ALLOCATION
+  REVISED_ALLOCATION
+  RELEASE
+  EXPENDITURE
+}
+
+enum FpSourceType {
+  GOVERNMENT_DOMESTIC
+  EXTERNAL_BILATERAL
+  EXTERNAL_MULTILATERAL
+  EXTERNAL_PRIVATE_FOUNDATION
+  EXTERNAL_OTHER
+  DOMESTIC_PRIVATE
+  HOUSEHOLD_OUT_OF_POCKET
+  INSURANCE
+  OTHER
+}
+
+/// Scope of an amount. Only records with the same scope are compared or summed.
+enum FpScope {
+  FP_TOTAL
+  FP_COMMODITIES
+  FP_SERVICE_DELIVERY
+  FP_PROGRAMME_MANAGEMENT
+  FP_DEMAND_GENERATION
+  FP_SUPPLY_CHAIN
+  RH_INCLUDING_FP
+  HEALTH_SECTOR_TOTAL
+  OTHER
+}
+
+enum FpMaturity {
+  ABSENT // 0
+  NASCENT // 1
+  DEVELOPING // 2
+  ESTABLISHED // 3
+  STRONG_ADAPTIVE // 4
+  NOT_EVIDENCED // evidence unavailable — NOT the same as absent; excluded from averages
+}
+
+enum FpStakeholderCategory {
+  GOVERNMENT
+  MINISTRY_OF_HEALTH
+  MINISTRY_OF_FINANCE
+  PARLIAMENT
+  DEVELOPMENT_PARTNER
+  UN_AGENCY
+  CIVIL_SOCIETY
+  PRIVATE_SECTOR
+  PROFESSIONAL_ASSOCIATION
+  RESEARCH_INSTITUTION
+  COMMUNITY_ORGANISATION
+  OTHER
+}
+
+/// Documented (cited) position vs. the analyst's hypothesis.
+enum FpPositionBasis {
+  DOCUMENTED
+  ANALYTICAL_HYPOTHESIS
+  UNKNOWN
+}
+
+enum FpRecommendationArea {
+  DOMESTIC_RESOURCE_MOBILISATION
+  FINANCING_MECHANISMS
+  PUBLIC_FINANCIAL_MANAGEMENT
+  COMMODITY_FINANCING
+  INSTITUTIONAL_COORDINATION
+  EQUITY_ACCOUNTABILITY_SUSTAINABILITY
+}
+
+enum FpLevel {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum FpRecStatus {
+  DRAFT
+  UNDER_REVIEW
+  VALIDATED
+  SHARED_WITH_STAKEHOLDERS
+  ADOPTED
+  DROPPED
+}
+
+enum FpReportType {
+  COUNTRY_SNAPSHOT
+  ROADMAP_ASSESSMENT
+  CROSS_COUNTRY_SYNTHESIS
+  RECOMMENDATION_MATRIX
+}
+
+enum FpReportStatus {
+  DRAFT
+  IN_REVIEW
+  FINAL
+}
+
+/// What an evidence extract can be linked to as support.
+enum FpLinkedEntity {
+  FINANCING_RECORD
+  REQUIREMENT
+  INDICATOR_OBSERVATION
+  COMMODITY_RECORD
+  ROADMAP_SCORE
+  STAKEHOLDER
+  RECOMMENDATION
+  MECHANISM_ASSESSMENT
+  WORKSPACE_SECTION
+}
+
+// ── Access ────────────────────────────────────────────────────────────────────
+
+model FpMember {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         FpRole   @default(READ_ONLY)
+  /// true = every country; false = only countries in FpCountryAccess.
+  allCountries Boolean  @default(false)
+  /// Whether this member may send documents to the external AI service.
+  aiUseAllowed Boolean  @default(false)
+  active       Boolean  @default(true)
+  grantedById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  countryAccess        FpCountryAccess[]
+  documents            FpSourceDocument[]       @relation("FpDocUploader")
+  extractsReviewed     FpEvidenceExtract[]      @relation("FpExtractReviewer")
+  financingCreated     FpFinancingRecord[]      @relation("FpFinCreator")
+  financingReviewed    FpFinancingRecord[]      @relation("FpFinReviewer")
+  requirementsCreated  FpFinancingRequirement[] @relation("FpReqCreator")
+  requirementsReviewed FpFinancingRequirement[] @relation("FpReqReviewer")
+  validationEvents     FpValidationEvent[]
+  roadmapScores        FpRoadmapScore[]
+  reports              FpReport[]
+  recommendations      FpRecommendation[]
+}
+
+model FpCountryAccess {
+  memberId  String
+  member    FpMember  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  countryId String
+  country   FpCountry @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@id([memberId, countryId])
+  @@index([countryId])
+}
+
+// ── Countries and periods ─────────────────────────────────────────────────────
+
+model FpCountry {
+  id                   String          @id @default(cuid())
+  /// Workspace label, e.g. "Country 1". Stable even before the country is confirmed.
+  slotLabel            String          @unique
+  /// Null until the client confirms the country.
+  name                 String?
+  isoCode              String?         @unique @db.VarChar(3)
+  confirmed            Boolean         @default(false)
+  isPilot              Boolean         @default(false)
+  /// ISO 4217 code of the national currency (e.g. MWK). Null until confirmed.
+  localCurrency        String?         @db.VarChar(3)
+  /// 1–12. Month the government fiscal year starts.
+  fiscalYearStartMonth Int?
+  status               FpCountryStatus @default(NOT_STARTED)
+  sortOrder            Int             @default(0)
+  archived             Boolean         @default(false)
+  notes                String?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  access               FpCountryAccess[]
+  financialYears       FpFinancialYear[]
+  sections             FpWorkspaceSection[]
+  documents            FpSourceDocument[]
+  extracts             FpEvidenceExtract[]
+  financing            FpFinancingRecord[]
+  requirements         FpFinancingRequirement[]
+  budgetLines          FpBudgetLine[]
+  observations         FpIndicatorObservation[]
+  procurementPlans     FpProcurementPlan[]
+  commodityRecords     FpCommodityFinancingRecord[]
+  mechanismAssessments FpCountryMechanism[]
+  roadmapAssessments   FpRoadmapAssessment[]
+  stakeholders         FpStakeholder[]
+  consultations        FpConsultation[]
+  recommendations      FpRecommendation[]
+  reports              FpReport[]
+}
+
+model FpFinancialYear {
+  id        String    @id @default(cuid())
+  countryId String
+  country   FpCountry @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  /// As the country writes it, e.g. "2023/24".
+  label     String
+  startDate DateTime  @db.Date
+  endDate   DateTime  @db.Date
+  createdAt DateTime  @default(now())
+
+  financing    FpFinancingRecord[]
+  requirements FpFinancingRequirement[]
+  commodity    FpCommodityFinancingRecord[]
+
+  @@unique([countryId, label])
+}
+
+/// One row per country × workspace section (15 sections): narrative + progress.
+model FpWorkspaceSection {
+  id          String          @id @default(cuid())
+  countryId   String
+  country     FpCountry       @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  sectionKey  String
+  status      FpSectionStatus @default(NOT_STARTED)
+  /// Analyst narrative (markdown). Figures are cited as [E:<extract ref>] or [F:<record ref>].
+  narrative   String?
+  updatedById String?
+  updatedAt   DateTime        @updatedAt
+  createdAt   DateTime        @default(now())
+
+  @@unique([countryId, sectionKey])
+}
+
+// ── Evidence ──────────────────────────────────────────────────────────────────
+
+model FpSourceDocument {
+  id                  String             @id @default(cuid())
+  /// Short human reference, e.g. "DOC-0042".
+  ref                 String             @unique
+  /// Null = cross-country / global document.
+  countryId           String?
+  country             FpCountry?         @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  title               String
+  publisher           String?
+  publicationDate     DateTime?          @db.Date
+  /// Use when only the year is known: a full date is never invented.
+  publicationYear     Int?
+  /// As written in the document, e.g. "FY2022/23" or "Jan–Dec 2023".
+  reportingPeriod     String?
+  docType             FpDocType
+  themes              String[]           @default([])
+  fileKind            FpFileKind
+  sourceUrl           String?
+  storagePath         String?
+  fileName            String?
+  mimeType            String?
+  sizeBytes           Int?
+  sha256              String?
+  /// Plain text pulled from the file, with page/sheet markers, for review and search.
+  extractedText       String?
+  /// OK | PARTIAL (some pages/slides without text) | NONE (no text layer / old format) | FAILED
+  textStatus          String?
+  textWarnings        String[]           @default([])
+  /// PDF pages, sheets or slides found.
+  segmentCount        Int?
+  notes               String?
+  /// Client authorisation for sending this document to an external AI service.
+  aiProcessingAllowed Boolean            @default(false)
+  aiConsentNote       String?
+  extractionStatus    FpExtractionStatus @default(NOT_REQUESTED)
+  extractionError     String?
+  confidential        Boolean            @default(true)
+  uploadedById        String
+  uploadedBy          FpMember           @relation("FpDocUploader", fields: [uploadedById], references: [id])
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  deletedAt           DateTime?
+
+  extracts           FpEvidenceExtract[]
+  financing          FpFinancingRecord[]
+  requirements       FpFinancingRequirement[]
+  observations       FpIndicatorObservation[]
+  commodityRecords   FpCommodityFinancingRecord[]
+  roadmapAssessments FpRoadmapAssessment[]
+
+  @@index([countryId, docType])
+  @@index([publicationDate])
+}
+
+/// The evidence register. One located piece of information from one document.
+model FpEvidenceExtract {
+  id               String             @id @default(cuid())
+  /// Human reference, e.g. "EV-0103".
+  ref              String             @unique
+  countryId        String?
+  country          FpCountry?         @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  documentId       String
+  document         FpSourceDocument   @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  locatorType      FpLocatorType
+  /// e.g. "p. 34", "Table 4.2", "Sheet 'Recurrent', row 118".
+  locator          String
+  /// Verbatim quote supporting the extract.
+  quote            String?
+  kind             FpExtractKind
+  statementType    FpStatementType    @default(REPORTED_FACT)
+  thematicCategory String?
+  summary          String
+  /// Structured value. For figures: {amount, currency, stage, scope, fiscalYear, period, source, agent}.
+  /// Missing fields are null — never guessed. Never modified after creation.
+  originalValue    Json
+  /// The value after human review. Null until reviewed; differs from originalValue when amended.
+  currentValue     Json?
+  origin           FpOrigin
+  aiModel          String?
+  confidence       FpConfidence?
+  status           FpValidationStatus @default(PENDING_REVIEW)
+  reviewerId       String?
+  reviewer         FpMember?          @relation("FpExtractReviewer", fields: [reviewerId], references: [id])
+  reviewedAt       DateTime?
+  notes            String?
+  createdById      String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  links        FpEvidenceLink[]
+  financing    FpFinancingRecord[]
+  requirements FpFinancingRequirement[]
+
+  @@index([countryId, status])
+  @@index([documentId])
+  @@index([kind])
+}
+
+/// Links an evidence extract to anything it supports (typed, polymorphic).
+model FpEvidenceLink {
+  id         String            @id @default(cuid())
+  extractId  String
+  extract    FpEvidenceExtract @relation(fields: [extractId], references: [id], onDelete: Cascade)
+  entityType FpLinkedEntity
+  entityId   String
+  note       String?
+  createdAt  DateTime          @default(now())
+
+  @@unique([extractId, entityType, entityId])
+  @@index([entityType, entityId])
+}
+
+/// Immutable history of every review decision and every change to approved data.
+model FpValidationEvent {
+  id         String              @id @default(cuid())
+  entityType String
+  entityId   String
+  /// CREATE | APPROVE | AMEND | REJECT | REOPEN | EDIT_APPROVED | SUPERSEDE
+  action     String
+  fromStatus FpValidationStatus?
+  toStatus   FpValidationStatus?
+  before     Json?
+  after      Json?
+  reason     String?
+  actorId    String
+  actor      FpMember            @relation(fields: [actorId], references: [id])
+  createdAt  DateTime            @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+// ── Indicators (inputs, processes, outputs, outcomes) ─────────────────────────
+
+model FpIndicatorDefinition {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  name             String
+  /// INPUT | PROCESS | OUTPUT | OUTCOME — keeps financing inputs separate from population outcomes.
+  resultLevel      String
+  /// RESOURCE_MOBILISATION | POOLING_ALIGNMENT | ALLOCATION_PURCHASING | EXECUTION_SERVICE_DELIVERY | RESULTS_ACCOUNTABILITY
+  framework        String
+  unit             String
+  definition       String
+  numerator        String?
+  denominator      String?
+  preferredSources String?
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+
+  observations FpIndicatorObservation[]
+}
+
+model FpIndicatorObservation {
+  id             String                @id @default(cuid())
+  indicatorId    String
+  indicator      FpIndicatorDefinition @relation(fields: [indicatorId], references: [id], onDelete: Restrict)
+  countryId      String
+  country        FpCountry             @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  period         String
+  value          Decimal               @db.Decimal(20, 4)
+  /// e.g. "All women 15–49", "Married women 15–49".
+  population     String?
+  disaggregation String?
+  documentId     String?
+  document       FpSourceDocument?     @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  locator        String?
+  status         FpValidationStatus    @default(PENDING_REVIEW)
+  notes          String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@index([countryId, indicatorId])
+}
+
+// ── Financing database ────────────────────────────────────────────────────────
+
+model FpFinancingSource {
+  id         String       @id @default(cuid())
+  name       String       @unique
+  sourceType FpSourceType
+  /// true for government/domestic public money; drives the domestic vs external split.
+  isDomestic Boolean
+  notes      String?
+  createdAt  DateTime     @default(now())
+
+  records   FpFinancingRecord[]
+  commodity FpCommodityFinancingRecord[]
+}
+
+model FpFinancingAgent {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  /// e.g. MINISTRY_OF_HEALTH, DISTRICT_COUNCIL, UN_AGENCY, NGO, CENTRAL_MEDICAL_STORES
+  agentType String
+  notes     String?
+  createdAt DateTime @default(now())
+
+  records FpFinancingRecord[]
+}
+
+model FpBudgetLine {
+  id           String    @id @default(cuid())
+  countryId    String
+  country      FpCountry @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  code         String?
+  name         String
+  /// Vote / programme / sub-programme as in the budget.
+  vote         String?
+  isFpSpecific Boolean   @default(false)
+  notes        String?
+  createdAt    DateTime  @default(now())
+
+  records FpFinancingRecord[]
+
+  @@unique([countryId, code, name])
+}
+
+model FpFinancingRecord {
+  id                  String             @id @default(cuid())
+  ref                 String             @unique
+  countryId           String
+  country             FpCountry          @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  financialYearId     String?
+  financialYear       FpFinancialYear?   @relation(fields: [financialYearId], references: [id], onDelete: Restrict)
+  /// As reported, when it doesn't match a defined fiscal year (e.g. "CY2023").
+  reportingPeriod     String?
+  stage               FpFinancingStage
+  scope               FpScope
+  sourceId            String
+  source              FpFinancingSource  @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  agentId             String?
+  agent               FpFinancingAgent?  @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  recipient           String?
+  /// e.g. on-budget grant, off-budget direct procurement, loan.
+  instrument          String?
+  onBudget            Boolean?
+  expenditureCategory String?
+  budgetLineId        String?
+  budgetLine          FpBudgetLine?      @relation(fields: [budgetLineId], references: [id], onDelete: SetNull)
+  /// The amount exactly as the source reports it.
+  originalAmount      Decimal            @db.Decimal(20, 2)
+  originalCurrency    String             @db.VarChar(3)
+  /// Optional explicit conversion. The conversion fields are set together or not at all (DB check).
+  convertedAmount     Decimal?           @db.Decimal(20, 2)
+  convertedCurrency   String?            @db.VarChar(3)
+  exchangeRate        Decimal?           @db.Decimal(20, 8)
+  exchangeRateDate    DateTime?          @db.Date
+  exchangeRateSource  String?
+  documentId          String
+  document            FpSourceDocument   @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  locator             String
+  extractId           String?
+  extract             FpEvidenceExtract? @relation(fields: [extractId], references: [id], onDelete: SetNull)
+  status              FpValidationStatus @default(PENDING_REVIEW)
+  version             Int                @default(1)
+  supersedesId        String?            @unique
+  supersedes          FpFinancingRecord? @relation("FpFinVersion", fields: [supersedesId], references: [id])
+  supersededBy        FpFinancingRecord? @relation("FpFinVersion")
+  createdById         String
+  createdBy           FpMember           @relation("FpFinCreator", fields: [createdById], references: [id])
+  reviewedById        String?
+  reviewedBy          FpMember?          @relation("FpFinReviewer", fields: [reviewedById], references: [id])
+  reviewedAt          DateTime?
+  notes               String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  @@index([countryId, financialYearId, stage])
+  @@index([countryId, status])
+  @@index([sourceId])
+}
+
+/// Costed financing requirement (e.g. from a CIP or roadmap): the financing-gap baseline.
+model FpFinancingRequirement {
+  id              String                  @id @default(cuid())
+  /// Human reference, e.g. "REQ-00012".
+  ref             String                  @unique
+  countryId       String
+  country         FpCountry               @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  financialYearId String?
+  financialYear   FpFinancialYear?        @relation(fields: [financialYearId], references: [id], onDelete: Restrict)
+  reportingPeriod String?
+  scope           FpScope
+  description     String
+  amount          Decimal                 @db.Decimal(20, 2)
+  currency        String                  @db.VarChar(3)
+  /// e.g. "CIP costing, medium scenario".
+  costingBasis    String?
+  documentId      String
+  document        FpSourceDocument        @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  locator         String
+  extractId       String?
+  extract         FpEvidenceExtract?      @relation(fields: [extractId], references: [id], onDelete: SetNull)
+  status          FpValidationStatus      @default(PENDING_REVIEW)
+  version         Int                     @default(1)
+  supersedesId    String?                 @unique
+  supersedes      FpFinancingRequirement? @relation("FpReqVersion", fields: [supersedesId], references: [id])
+  supersededBy    FpFinancingRequirement? @relation("FpReqVersion")
+  createdById     String
+  createdBy       FpMember                @relation("FpReqCreator", fields: [createdById], references: [id])
+  reviewedById    String?
+  reviewedBy      FpMember?               @relation("FpReqReviewer", fields: [reviewedById], references: [id])
+  reviewedAt      DateTime?
+  notes           String?
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  @@index([countryId, scope])
+}
+
+// ── Commodities ───────────────────────────────────────────────────────────────
+
+model FpCommodityCategory {
+  id        String  @id @default(cuid())
+  code      String  @unique
+  /// e.g. Implants, Injectables, IUDs, Oral pills, Condoms, Emergency contraception.
+  name      String
+  method    String?
+  sortOrder Int     @default(0)
+
+  records FpCommodityFinancingRecord[]
+}
+
+model FpProcurementPlan {
+  id         String    @id @default(cuid())
+  countryId  String
+  country    FpCountry @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  title      String
+  period     String
+  documentId String?
+  notes      String?
+  createdAt  DateTime  @default(now())
+
+  records FpCommodityFinancingRecord[]
+}
+
+model FpCommodityFinancingRecord {
+  id                String               @id @default(cuid())
+  countryId         String
+  country           FpCountry            @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  financialYearId   String?
+  financialYear     FpFinancialYear?     @relation(fields: [financialYearId], references: [id], onDelete: Restrict)
+  reportingPeriod   String?
+  categoryId        String?
+  category          FpCommodityCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  procurementPlanId String?
+  procurementPlan   FpProcurementPlan?   @relation(fields: [procurementPlanId], references: [id], onDelete: SetNull)
+  sourceId          String?
+  source            FpFinancingSource?   @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  /// REQUIREMENT | COMMITMENT | PROCURED | DELIVERED | GAP
+  measure           String
+  amount            Decimal              @db.Decimal(20, 2)
+  currency          String               @db.VarChar(3)
+  quantity          Decimal?             @db.Decimal(20, 2)
+  unit              String?
+  documentId        String
+  document          FpSourceDocument     @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  locator           String
+  status            FpValidationStatus   @default(PENDING_REVIEW)
+  notes             String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@index([countryId, measure])
+}
+
+// ── Financing mechanisms library ──────────────────────────────────────────────
+
+model FpFinancingMechanism {
+  id                 String   @id @default(cuid())
+  code               String   @unique
+  name               String
+  category           String
+  description        String
+  howItWorks         String?
+  fpApplication      String?
+  financingSource    String?
+  institutionalReqs  String?
+  implementationReqs String?
+  advantages         String?
+  risks              String?
+  equityImplications String?
+  countryExamples    String?
+  supportingEvidence String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  countryAssessments FpCountryMechanism[]
+}
+
+/// Country-specific feasibility of a mechanism: never assumed, always assessed.
+model FpCountryMechanism {
+  id                       String               @id @default(cuid())
+  countryId                String
+  country                  FpCountry            @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  mechanismId              String
+  mechanism                FpFinancingMechanism @relation(fields: [mechanismId], references: [id], onDelete: Restrict)
+  currentlyInUse           Boolean?
+  relevance                FpLevel?
+  institutionalFeasibility FpLevel?
+  economicFeasibility      FpLevel?
+  politicalFeasibility     FpLevel?
+  assessment               String?
+  status                   FpValidationStatus   @default(PENDING_REVIEW)
+  updatedAt                DateTime             @updatedAt
+  createdAt                DateTime             @default(now())
+
+  @@unique([countryId, mechanismId])
+}
+
+// ── FP2030 roadmap assessment ─────────────────────────────────────────────────
+
+model FpRoadmapCriterion {
+  id            String  @id @default(cuid())
+  /// D1 … D10
+  code          String  @unique
+  title         String
+  guidance      String
+  sortOrder     Int
+  /// Default weight. Only used when an assessment explicitly enables weighting.
+  defaultWeight Decimal @default(1) @db.Decimal(6, 3)
+  active        Boolean @default(true)
+
+  scores FpRoadmapScore[]
+}
+
+model FpRoadmapAssessment {
+  id                 String            @id @default(cuid())
+  countryId          String
+  country            FpCountry         @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  title              String
+  roadmapDocumentId  String?
+  roadmapDocument    FpSourceDocument? @relation(fields: [roadmapDocumentId], references: [id], onDelete: SetNull)
+  /// Weighted scoring is off unless switched on with a documented rationale.
+  weightingEnabled   Boolean           @default(false)
+  weightingRationale String?
+  /// { "D1": 1.5, ... } when weighting is enabled.
+  weights            Json?
+  status             FpReportStatus    @default(DRAFT)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  scores FpRoadmapScore[]
+}
+
+model FpRoadmapScore {
+  id            String              @id @default(cuid())
+  assessmentId  String
+  assessment    FpRoadmapAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  criterionId   String
+  criterion     FpRoadmapCriterion  @relation(fields: [criterionId], references: [id], onDelete: Restrict)
+  rating        FpMaturity?
+  justification String?
+  weakness      String?
+  implication   String?
+  improvement   String?
+  assessorId    String?
+  assessor      FpMember?           @relation(fields: [assessorId], references: [id])
+  assessedAt    DateTime?
+  updatedAt     DateTime            @updatedAt
+
+  @@unique([assessmentId, criterionId])
+}
+
+// ── Political economy ─────────────────────────────────────────────────────────
+
+model FpStakeholder {
+  id                 String                @id @default(cuid())
+  countryId          String
+  country            FpCountry             @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  name               String
+  institution        String?
+  category           FpStakeholderCategory
+  mandate            String?
+  decisionAuthority  String?
+  /// 1–5
+  influence          Int?
+  /// 1–5
+  interest           Int?
+  /// SUPPORTIVE | NEUTRAL | OPPOSED | MIXED | UNKNOWN
+  position           String?
+  positionBasis      FpPositionBasis       @default(UNKNOWN)
+  incentives         String?
+  barriers           String?
+  opportunities      String?
+  advocacyRelevance  String?
+  engagementStrategy String?
+  confidential       Boolean               @default(false)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  relationsFrom FpStakeholderRelation[]     @relation("FpRelFrom")
+  relationsTo   FpStakeholderRelation[]     @relation("FpRelTo")
+  consultations FpConsultationParticipant[]
+
+  @@index([countryId, category])
+}
+
+model FpStakeholderRelation {
+  id       String        @id @default(cuid())
+  fromId   String
+  from     FpStakeholder @relation("FpRelFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  toId     String
+  to       FpStakeholder @relation("FpRelTo", fields: [toId], references: [id], onDelete: Cascade)
+  /// e.g. FUNDS, OVERSEES, ALLIED, IN_TENSION, ADVISES
+  relation String
+  notes    String?
+
+  @@unique([fromId, toId, relation])
+}
+
+model FpConsultation {
+  id        String    @id @default(cuid())
+  countryId String
+  country   FpCountry @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  title     String
+  date      DateTime? @db.Date
+  /// KII | FGD | WORKSHOP | VALIDATION_MEETING
+  mode      String?
+  /// PLANNED | HELD | NOTES_FILED
+  status    String    @default("PLANNED")
+  /// Notes stay inside the platform. Never sent to AI unless authorised.
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  participants FpConsultationParticipant[]
+}
+
+model FpConsultationParticipant {
+  consultationId String
+  consultation   FpConsultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  stakeholderId  String
+  stakeholder    FpStakeholder  @relation(fields: [stakeholderId], references: [id], onDelete: Cascade)
+
+  @@id([consultationId, stakeholderId])
+}
+
+// ── Recommendations ───────────────────────────────────────────────────────────
+
+model FpRecommendation {
+  id                     String               @id @default(cuid())
+  ref                    String               @unique
+  countryId              String
+  country                FpCountry            @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  area                   FpRecommendationArea
+  problem                String
+  action                 String
+  rationale              String?
+  responsibleInstitution String?
+  supportingInstitutions String?
+  financingImplications  String?
+  advocacyEntryPoint     String?
+  politicalFeasibility   FpLevel?
+  technicalFeasibility   FpLevel?
+  financialRealism       FpLevel?
+  equityImplications     String?
+  /// SHORT (<12m) | MEDIUM (1–3y) | LONG (>3y)
+  timeframe              String?
+  risks                  String?
+  successIndicator       String?
+  priority               FpLevel?
+  status                 FpRecStatus          @default(DRAFT)
+  ownerId                String?
+  owner                  FpMember?            @relation(fields: [ownerId], references: [id])
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+
+  @@index([countryId, area])
+}
+
+// ── Reports ───────────────────────────────────────────────────────────────────
+
+model FpReport {
+  id          String         @id @default(cuid())
+  type        FpReportType
+  /// Null for cross-country reports; countryIds then lists the countries covered.
+  countryId   String?
+  country     FpCountry?     @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  countryIds  String[]       @default([])
+  title       String
+  /// Ordered editable sections: [{key, heading, body, flags}].
+  sections    Json
+  /// Citations frozen at generation time: [{n, kind, id, ref, document, locator, status}].
+  citations   Json
+  status      FpReportStatus @default(DRAFT)
+  version     Int            @default(1)
+  createdById String
+  createdBy   FpMember       @relation(fields: [createdById], references: [id])
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([countryId, type])
 }

@@ -125,7 +125,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         ipAddress: { label: "IP",        type: "text"     },
         userAgent: { label: "UserAgent", type: "text"     },
         // Which system the login form belongs to: "astelfin" (default) or "hphub".
-        // Access to each is granted separately (User.astelfinAccess / HpMember).
+        // "fphub" = FP Financing Hub. Access to each is granted separately
+        // (User.astelfinAccess / HpMember / FpMember).
         portal:    { label: "Portal",    type: "text"     },
       },
       async authorize(credentials) {
@@ -154,6 +155,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             active: true, lockedUntil: true, mustChangePassword: true,
             totpEnabled: true, astelfinAccess: true,
             hpMember: { select: { role: true, active: true } },
+            fpMember: { select: { role: true, active: true } },
           },
         });
 
@@ -184,9 +186,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         // ── 2b. System access ────────────────────────────────────────────────
-        const portal    = credentials?.portal === "hphub" ? "hphub" : "astelfin";
+        const portal    = credentials?.portal === "hphub" ? "hphub" : credentials?.portal === "fphub" ? "fphub" : "astelfin";
         const hpRole    = user.hpMember?.active ? user.hpMember.role : null;
-        const hasAccess = portal === "hphub" ? !!hpRole : user.astelfinAccess;
+        const fpRole    = user.fpMember?.active ? user.fpMember.role : null;
+        const hasAccess = portal === "hphub" ? !!hpRole : portal === "fphub" ? !!fpRole : user.astelfinAccess;
 
         // ── 3. Password check ────────────────────────────────────────────────
         const valid = await bcrypt.compare(password, user.passwordHash);
@@ -207,7 +210,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         if (!hasAccess) {
           await recordLoginEvent({
             email, userId: user.id, success: false, ipAddress, userAgent,
-            failureReason: portal === "hphub" ? "NO_HPHUB_ACCESS" : "NO_ASTELFIN_ACCESS",
+            failureReason: portal === "hphub" ? "NO_HPHUB_ACCESS" : portal === "fphub" ? "NO_FPHUB_ACCESS" : "NO_ASTELFIN_ACCESS",
           });
           return null;
         }
@@ -227,6 +230,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           totpEnabled:        user.totpEnabled,
           astelfinAccess:     user.astelfinAccess,
           hpRole,
+          fpRole,
         };
       },
     }),
@@ -253,6 +257,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.totpEnabled       = (user as { totpEnabled?: boolean }).totpEnabled ?? false;
         token.astelfinAccess    = (user as { astelfinAccess?: boolean }).astelfinAccess ?? true;
         token.hpRole            = (user as { hpRole?: string | null }).hpRole ?? null;
+        token.fpRole            = (user as { fpRole?: string | null }).fpRole ?? null;
       }
       return token;
     },
@@ -265,6 +270,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // Tokens issued before this field existed count as having Astelfin access.
         session.user.astelfinAccess     = token.astelfinAccess !== false;
         session.user.hpRole             = (token.hpRole as string | null | undefined) ?? null;
+        session.user.fpRole             = (token.fpRole as string | null | undefined) ?? null;
       }
       return session;
     },

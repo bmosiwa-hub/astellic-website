@@ -7,6 +7,7 @@ declare module "next-auth" {
     totpEnabled?: boolean;
     astelfinAccess?: boolean;
     hpRole?: string | null;
+    fpRole?: string | null;
   }
   interface Session {
     user: {
@@ -19,6 +20,7 @@ declare module "next-auth" {
       totpEnabled?: boolean;
       astelfinAccess?: boolean;
       hpRole?: string | null;
+    fpRole?: string | null;
     };
   }
 }
@@ -31,5 +33,6 @@ declare module "next-auth/jwt" {
     totpEnabled?: boolean;
     astelfinAccess?: boolean;
     hpRole?: string | null;
+    fpRole?: string | null;
   }
 }

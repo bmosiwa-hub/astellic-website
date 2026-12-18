@@ -10,6 +10,9 @@ const TOTP_EXEMPT = ["/astelfin_26/login", "/astelfin_26/2fa"];
 
 const HP_LOGIN = "/hp-hub/admin/login";
 
+const FP_BASE = "/fp_financing_hub";
+const FP_LOGIN = "/fp_financing_hub/login";
+
 // Roles that must complete 2FA when totpEnabled
 const TOTP_ROLES = ["CEO", "FINANCE_MANAGER"];
 
@@ -46,6 +49,18 @@ export default auth(async (req) => {
   if (pathname.startsWith("/hp-hub/admin") && pathname !== HP_LOGIN) {
     if (!req.auth || !req.auth.user?.hpRole) {
       const loginUrl = new URL(HP_LOGIN, req.url);
+      loginUrl.searchParams.set("callbackUrl", pathname);
+      if (req.auth) loginUrl.searchParams.set("error", "no_access");
+      return NextResponse.redirect(loginUrl);
+    }
+  }
+
+  // ── 1d. FP Financing Hub guard ─────────────────────────────────────────────
+  // The whole hub is private. Coarse check only; every page and server action
+  // re-checks the member's role and country access in the DB (lib/fp-hub/auth.ts).
+  if ((pathname === FP_BASE || pathname.startsWith(FP_BASE + "/")) && pathname !== FP_LOGIN) {
+    if (!req.auth || !req.auth.user?.fpRole) {
+      const loginUrl = new URL(FP_LOGIN, req.url);
       loginUrl.searchParams.set("callbackUrl", pathname);
       if (req.auth) loginUrl.searchParams.set("error", "no_access");
       return NextResponse.redirect(loginUrl);

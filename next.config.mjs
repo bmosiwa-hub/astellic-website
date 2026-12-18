@@ -1,5 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // FP Financing Hub reads PDFs page by page on the server with PDF.js, loaded
+  // unbundled at run time (lib/fp-hub/extract.ts). Not serverExternalPackages:
+  // that is site-wide and breaks HP-Hub's browser-side PDF.js build.
+  outputFileTracingIncludes: {
+    "/fp_financing_hub/**": ["./node_modules/pdfjs-dist/package.json", "./node_modules/pdfjs-dist/legacy/build/pdf.mjs", "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+    // Report exports put the Astellic logo on the cover.
+    "/api/fp-hub/report-export": ["./public/logo.png"],
+  },
   async headers() {
     return [
       {

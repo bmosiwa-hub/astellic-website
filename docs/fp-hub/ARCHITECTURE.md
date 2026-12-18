@@ -1,0 +1,281 @@
+# FP Financing Hub — architecture and build plan
+
+Astellic Family Planning Financing Intelligence Platform, served at
+`https://www.astellic.com/fp_financing_hub` (private, sign-in only).
+
+## 1. Decision: a module inside the Astellic website, not a separate Supabase app
+
+The brief suggested Supabase (Postgres, Auth, Storage). The target URL is
+served by this Next.js app, which already runs Astelfin and HP-Hub on:
+
+| Need | Brief suggested | Used here (already in production) |
+|---|---|---|
+| Database | Supabase Postgres | Neon Postgres via Prisma 7 |
+| Auth | Supabase Auth | NextAuth v5 (credentials, lockout, TOTP 2FA) |
+| File storage | Supabase Storage | Vercel Blob, **private** store |
+| AI | Claude API | `@anthropic-ai/sdk`, server-side only |
+| Charts | Recharts | Recharts (installed) |
+| Hosting | Vercel | Vercel project `astellic-website` |
+
+Reasons: one sign-in for Astellic staff, one deployment, one backup regime,
+an existing audit trail (`AuditEvent`, checksummed), and HP-Hub already shows
+the pattern (module-scoped roles via `HpMember`, Blob storage, AI). A second
+auth system under the same domain would add risk without benefit.
+
+**Row-level security.** Supabase RLS is replaced by enforcement at a single
+choke point: every query goes through `lib/fp-hub/auth.ts`, which loads the
+member's role and country list from the database on every request and adds a
+`countryId IN (...)` filter (`countryFilter()`). Integrity rules that must
+never be bypassed are in the database itself (CHECK constraints and triggers
+in the migration): AI originals are immutable, validation history is
+append-only, approved figures are locked, conversions are all-or-nothing.
+Postgres RLS policies can be added later if the hub moves to its own database.
+
+**Isolation from the finance system.** All tables are `Fp*`. The only link to
+existing tables is `FpMember.userId → User.id`. The migration adds no
+columns to and drops nothing from existing tables.
+
+## 2. Modules → code
+
+```
+app/fp_financing_hub/            pages (all behind sign-in)
+  page.tsx                       Module 1  master dashboard
+  countries/[id]/[section]       Module 2  country workspace (15 sections)
+  evidence/                      Module 3  documents, extraction, review queue, register
+  financing/                     Module 4  financing database
+  analytics/                     Module 5  calculations + charts, drill-down to records
+  mechanisms/                    Module 6  library + country feasibility
+  roadmaps/                      Module 7  FP2030 roadmap assessment
+  stakeholders/                  Module 8  PEA, influence–interest matrix
+  recommendations/               Module 9  register
+  compare/                       Module 10 cross-country
+  reports/                       Module 11 generate, edit, export DOCX/PDF
+  admin/                         countries, members, reference data, audit
+lib/fp-hub/
+  calculations.ts   ✅ formulas, comparability, denominators (pure, tested)
+  permissions.ts    ✅ roles, country scoping, AI gate, review state machine (pure, tested)
+  roadmap.ts        ✅ maturity profile, "not evidenced", opt-in weighting (pure, tested)
+  constants.ts      ✅ sections, framework, criteria, maturity scale
+  auth.ts           ⏳ requireFp(capability, countryId)
+  extract.ts        ⏳ text extraction (PDF/DOCX/XLSX/CSV/PPTX) with page/sheet/row markers
+  ai-extract.ts     ⏳ Claude extraction → FpEvidenceExtract (PENDING_REVIEW only)
+  report/*.ts       ⏳ report assembly, citation numbering, DOCX + PDF writers
+prisma/migrations/20261218000000_fp_financing_hub   ✅ additive migration
+tests/fp-hub.test.ts                                 ✅ 32 tests
+```
+
+## 3. Data model (30 tables)
+
+```
+User 1─1 FpMember ─< FpCountryAccess >─ FpCountry
+FpCountry ─< FpFinancialYear, FpWorkspaceSection, FpBudgetLine
+FpCountry ─< FpSourceDocument ─< FpEvidenceExtract ─< FpEvidenceLink ─> (any record)
+FpFinancingRecord >─ FpCountry, FpFinancialYear, FpFinancingSource, FpFinancingAgent,
+                     FpBudgetLine, FpSourceDocument (required), FpEvidenceExtract,
+                     FpFinancingRecord (supersedes: version chain)
+FpFinancingRequirement >─ FpCountry, FpFinancialYear, FpSourceDocument (required)
+FpCommodityFinancingRecord >─ FpCommodityCategory, FpProcurementPlan, FpFinancingSource
+FpIndicatorDefinition ─< FpIndicatorObservation >─ FpCountry
+FpFinancingMechanism ─< FpCountryMechanism >─ FpCountry
+FpRoadmapCriterion ─< FpRoadmapScore >─ FpRoadmapAssessment >─ FpCountry
+FpStakeholder ─< FpStakeholderRelation; FpConsultation ─< FpConsultationParticipant
+FpRecommendation >─ FpCountry ;  FpReport >─ FpCountry
+FpValidationEvent  (append-only history of every review decision)
+AuditEvent         (existing site-wide tamper-evident log, reused)
+```
+
+Key rules in the schema:
+
+- `stage` is a required enum: COMMITMENT, APPROVED_ALLOCATION,
+  REVISED_ALLOCATION, RELEASE, EXPENDITURE.
+- `scope` is a required enum (FP total, commodities, service delivery, RH incl. FP…).
+- Every financing record, requirement, commodity record and extract requires
+  a source document and a non-empty locator.
+- Amounts are stored as reported (`originalAmount`, `originalCurrency`);
+  conversion fields are all set or all null (DB check).
+- A record needs a financial year or a reported period (DB check).
+- Countries start as "Country 1…6" with `name = null`; nothing is assumed.
+
+## 4. Implementation sequence
+
+| Stage | Content | Status |
+|---|---|---|
+| 0 | Inspect repo, decide architecture | ✅ |
+| 1 | Schema + migration, calculation engine, permissions, review state machine, tests | ✅ |
+| 2 | Auth wiring (`FpMember`, `fphub` portal, middleware guard, login, forced password change), seed (6 workspaces, criteria, mechanisms, indicators, commodities, sources), dashboard, country workspace + section editor, admin: countries, financial years, members, hub-only accounts | ✅ |
+| 3 | Evidence library: upload to private Blob, metadata, text extraction with locators, in-document search, manual evidence entries (pending review), register with filters/search/CSV export | ✅ (uploads need a private store, see §5) |
+| 4 | Review queue (approve / correct / reject / flag / reopen, four-eyes, append-only history) + consent-gated AI extraction with quote checking | ✅ |
+| 5 | Financing database (records, costed requirements, versions, four-eyes review, CSV) + analytics with formulas and drill-down; funding sources & agents admin | ✅ |
+| 6 | Roadmap assessment (0–4 + Not evidenced, optional documented weighting, finalise/reopen), recommendations register (workflow, CSV), stakeholder register + influence–interest matrix; evidence linking for all three | ✅ (stakeholder relations and consultations: models only) |
+| 7 | Reports: country financing snapshot and recommendation matrix built from validated data, editable sections, citations frozen into the report, review and lock, Word + PDF export | ✅ (roadmap assessment report and cross-country synthesis: not yet) |
+| 8 | Malawi pilot: load only figures traced to source documents | next |
+| 9 | Cross-country comparison, scenarios, mechanism analysis, other reports | |
+
+## 5. Environment variables
+
+Existing (already set): `DATABASE_URL`, `AUTH_SECRET`, `BLOB_READ_WRITE_TOKEN`, `ANTHROPIC_API_KEY`.
+
+New:
+
+```
+FP_HUB_BLOB_TOKEN=        # dedicated PRIVATE Vercel Blob store (required in production)
+FP_HUB_AI_ENABLED=false   # master switch; AI calls are refused while false
+FP_HUB_AI_MODEL=          # Claude model id for extraction
+```
+
+**Storage must be a private Blob store.** The hub always stores with
+`access: "private"`. In production, uploads are refused while
+`FP_HUB_BLOB_TOKEN` is unset. Elsewhere it falls back to `BLOB_READ_WRITE_TOKEN`; the store behind the local `.env.local` token is a
+**public** store, so uploads there are refused by Vercel (checked 18 Dec 2026)
+and nothing is stored. Create a private store in Vercel → Storage → Blob, connect
+it to the project, and set its read-write token as `FP_HUB_BLOB_TOKEN` (locally
+in `.env.local` and in each Vercel environment). Browser uploads from
+`localhost` may also be refused by the store's CORS rules; test uploads on a
+Vercel preview deployment.
+
+### Reports (stage 7)
+
+- **Built from validated data only.** Tables use approved or amended
+  records, requirements, evidence and indicator observations; the latest
+  final roadmap assessment; validated, shared or adopted recommendations.
+  Anything excluded is counted in a data note. Missing data says
+  “Data not available”; a financing gap is never shown against a stage
+  that has no validated records.
+- **Editable text, generated data.** Each section's text is pre-filled from
+  the country workspace and edited in the hub. Tables and data notes are not
+  edited by hand; “Refresh data” rebuilds them and keeps the text.
+- **Citations.** Sources are cited inline as [EV-00012], [FIN-00003],
+  [REQ-00001], [REC-00002] or [DOC-00004] and become numbered references to
+  the annex.
+  - Every cited reference is re-checked on save, refresh, submission and
+    finalisation, and frozen into the report, so a final report keeps the
+    status its sources had when approved.
+- **Flags.** These block submission and approval: a section with no text, a
+  reference that doesn't exist or is outside the report's countries, or a
+  citation of unvalidated data. A sentence with a figure but no citation
+  only warns.
+- **Workflow.** Draft → in review → final. Approval needs a reviewer who
+  didn't create or edit the report. A final report is locked by a trigger
+  (migration `20261218040000`); reopening starts a new version.
+- **Exports** (`/api/fp-hub/report-export`): Word (`docx`) and PDF
+  (`pdf-lib`, no native binaries). Both need report.export and access to
+  every country covered, and are audited.
+  - Anything not final is marked DRAFT on every page and lists its flags.
+  - The PDF uses standard fonts, which cover Western European text only;
+    other characters are replaced. The Word file keeps them.
+  - The logo (`public/logo.png`) ships with the export function via
+    `outputFileTracingIncludes`.
+
+### Roadmap, recommendations and stakeholders (stage 6)
+
+- **Evidence links.** Scores, recommendations and stakeholders cite evidence
+  entries by ref (EV-00000). Only validated entries (approved or amended) from
+  the same country, or global ones, can be linked. Links are audited.
+- **Roadmap assessment.** Each of the 10 criteria is rated 0–4 or
+  “Not evidenced”, always with a justification. “Not evidenced” is never
+  counted as 0 and is left out of averages. Ratings with no linked evidence
+  are flagged. Weighting is optional; it needs a written rationale and is
+  shown beside the unweighted mean, never instead of it.
+  - Workflow: draft → in review (every criterion rated and justified) → final.
+  - Finalising needs a reviewer who neither created the assessment nor rated
+    any criterion.
+  - A final assessment is locked by database triggers (migration
+    `20261218030000`): scores, weights and links can't change until a reviewer
+    reopens it with a reason.
+- **Recommendations** (REC-00000): draft → under review → validated →
+  shared → adopted, or dropped.
+  - Validating needs a reviewer who didn't write or edit the recommendation,
+    and at least one linked validated evidence entry.
+  - Returning, adopting, dropping and reopening need a reason.
+  - Only drafts and items under review can be edited, and editing sends an
+    item back to draft.
+- **Stakeholders.** Influence and interest are rated 1–5, or left empty and
+  shown as “not yet assessed”. Unrated stakeholders are listed, never plotted
+  at a default.
+  - A position is either “documented” (needs linked validated evidence; the
+    last such link can't be removed while the basis is documented) or an
+    “analytical hypothesis”. Hypotheses are drawn hollow on the matrix.
+  - Confidential stakeholders are hidden from read-only members.
+
+### Financing database and analytics (stage 5)
+
+- A financing record is one amount at one stage (commitment, approved or revised
+  allocation, release, expenditure), scope and period, in the currency the source
+  reports, citing a document and exact location. Amounts are kept to 2 decimals;
+  anything needing rounding is refused.
+- Built from an approved evidence entry, the form pre-fills only what the entry
+  states. Any added or changed field (including a funding source the entry
+  doesn't name) needs a basis note.
+- Conversions are optional and explicit: target currency, rate, rate date and
+  rate source, all or nothing. The converted amount is derived exactly.
+- Four-eyes: whoever created or edited a record can't approve it. Approved
+  records are locked (database trigger); a correction is a new version, and the
+  old one is marked superseded when the new one is approved, in one transaction.
+  Costed requirements follow the same rules (migration `20261218020000`).
+- Analytics (`lib/fp-hub/analytics.ts` → `calculations.ts`) use validated records
+  only, for one country, scope, period and currency. Each indicator shows its
+  formula, both terms and links to the records behind them; missing or
+  incomparable data show a status, never a number. The financing gap uses only
+  the stage the user picks as “confirmed financing”, and says which.
+- Domestic share counts government sources only; external share counts
+  external source types only. Households and private money are neither.
+- Browser test (18 Dec 2026, synthetic data, since removed): four-eyes, the
+  database lock, versioning and supersession, and indicator values all checked
+  against hand calculations.
+
+### AI extraction (stage 4)
+
+Runs only when **all** hold, checked on every request: `FP_HUB_AI_ENABLED=true`
+and `ANTHROPIC_API_KEY` on the server; the member's role may extract and an
+administrator ticked *May run AI extraction* for them; an administrator recorded
+the client's authorisation on the document (with a note of how it was given).
+
+- Only the document's extracted text is sent, one batch (≤ 20,000 characters,
+  whole pages/sheets/slides) per request; never the file or other hub data.
+- Model: `FP_HUB_AI_MODEL` or `claude-opus-5-5`, effort high, structured output.
+  Refusal fallback is on (`fallbacks: "default"`): if the model declines, the
+  API retries on another Claude model in the same request.
+- `lib/fp-hub/ai-check.ts` discards suggestions whose quote is not found word
+  for word in the cited part, and clears amounts not in the quote, scales or
+  currencies not stated in that part, and row references that don't exist.
+- Results are saved as *Pending review* (origin AI, model recorded), with
+  duplicates skipped. Each run is audited with counts and token usage.
+- Live test (18 Dec 2026, synthetic text): 5 suggestions, all with correct
+  locations; an unstated currency stayed empty; a re-run added nothing.
+
+### Evidence library rules
+
+- Files are re-checked on the server after upload (location under
+  `fp-hub/{env}/documents/`, size, file signature) and fingerprinted (SHA-256);
+  the same file can't be registered twice.
+- Text is read with locators: PDF page positions, Excel/CSV sheet + spreadsheet
+  row, Word heading sections and tables, PowerPoint slides. Old .doc/.ppt and
+  scanned PDFs are stored but have no text (no OCR).
+- Web links are recorded, not fetched by the server.
+- Evidence entries need a document and an exact location. Amounts are kept as
+  printed with their stated scale (exact decimal shift, no rounding); anything
+  the source doesn't state stays empty. New entries are *Pending review*.
+- Only Administrators can record a client's authorisation for AI processing,
+  and must record how it was given.
+- Files open only through `/api/fp-hub/file` (country access checked, audited).
+  The register CSV export needs the export permission, is audited, and
+  neutralises spreadsheet formulas.
+
+## 6. Seeding and first administrator
+
+```
+npm run fp-hub:seed                         # idempotent; never overwrites edits
+npm run fp-hub:seed -- --grant you@x.com    # make an existing account an FP Hub Administrator
+```
+
+Country 1 is Malawi (pilot, MWK). Countries 2–6 are unnamed until confirmed.
+Fiscal-year dates are not seeded: enter each year from the budget documents.
+
+## 7. Deployment
+
+See [DEPLOYMENT.md](DEPLOYMENT.md). In short: back up production, set
+`FP_HUB_BLOB_TOKEN`, migrate the production database **before** any deployment
+(the shared sign-in reads `FpMember`, and preview deployments use the production
+database), seed with `--grant`, then push and merge to `master`.
+`/fp_financing_hub` is excluded from `robots`/sitemap and every page requires
+sign-in.
