@@ -244,6 +244,42 @@ the client's authorisation on the document (with a note of how it was given).
 - Live test (18 Dec 2026, synthetic text): 5 suggestions, all with correct
   locations; an unstated currency stayed empty; a re-run added nothing.
 
+### Search online, Ask the evidence, reading links
+
+Three spaces in the menu: **Add document or link** (upload a file or paste a
+link), **Search online** and **Ask the evidence**.
+
+- **Reading links.** A pasted link (web page or online PDF) has its text read
+  when the document is added, and again with *Read text from link*
+  (`lib/fp-hub/web-text.ts`). Only public addresses are fetched (no private or
+  local networks; redirects re-checked), at most 25 MB in 25 s. Web pages are
+  stored as *Section 1, 2…*, PDFs as pages. No AI is involved.
+- **Search online** (`/search`, `app/api/fp-hub/web-search`): sends only the
+  typed request and the country name to the AI service, which uses Anthropic's
+  web search tool (`web_search_20260318`, direct calls, at most 8 searches)
+  and reports sources through a strict `report_sources` tool. A reported
+  source is kept only if its URL was among the actual search results, so links
+  can't be invented. Nothing is added to the library until someone clicks
+  *Add to library*; that creates a public web-link document (title, publisher
+  and year from the results, flagged for checking) and reads its text.
+- **Ask the evidence** (`/ask`, `app/api/fp-hub/ask`, `lib/fp-hub/ask.ts`):
+  sends passages from documents that may go to the AI service (public, or
+  confidential with recorded client authorisation; others are named as
+  withheld) plus evidence entries with their review status. Up to 150,000
+  characters: everything if it fits, otherwise the best-matching passages. The
+  answer is structured output where every paragraph lists sources with exact
+  quotes; each quote is checked against the passage or entry (a wrong page is
+  corrected, a missing quote is shown as *Not verified*). Answers aren't saved
+  and never become data.
+- Both need `FP_HUB_AI_ENABLED=true`, `ANTHROPIC_API_KEY`, and the member's
+  AI permission (Administration → Members, *May use AI*). Online search also needs a
+  role that can add evidence. Every search and question is audited (text,
+  documents sent, token use).
+- Live test (19 Dec 2026, local): a Malawi search ran 8 web searches and
+  returned 15 sources (UNICEF budget briefs, ActionAid, Track20); adding the
+  UNICEF 2024/25 brief read all 12 pages. A question on budget trends and
+  releases used 6 documents and 38 entries; all quotes verified.
+
 ### Evidence library rules
 
 - Files are re-checked on the server after upload (location under

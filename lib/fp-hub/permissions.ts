@@ -81,6 +81,24 @@ export function aiAllowed(
   return { ok: true };
 }
 
+/**
+ * Online search and questions use the external AI service without a specific
+ * document: online search sends only the typed request; questions send only
+ * documents that mayUseDoc allows. Both need the server switch and an
+ * administrator's per-member AI permission.
+ */
+export function aiAssistAllowed(
+  member: { role: FpRoleName; aiUseAllowed: boolean },
+  serverConfigured: boolean,
+  use: "search" | "ask",
+): { ok: true } | { ok: false; reason: string } {
+  if (!serverConfigured) return { ok: false, reason: "AI features are switched off on the server (FP_HUB_AI_ENABLED / ANTHROPIC_API_KEY)." };
+  if (use === "search" && !can(member.role, "evidence.upload")) return { ok: false, reason: "Your role cannot add evidence, so it cannot search online for it." };
+  if (!can(member.role, "workspace.view")) return { ok: false, reason: "Your role cannot view the evidence library." };
+  if (!member.aiUseAllowed) return { ok: false, reason: "An administrator has not enabled AI for your account (Administration → Members → May use AI)." };
+  return { ok: true };
+}
+
 // ── Review state machine ──────────────────────────────────────────────────────
 
 export type ReviewStatus = "PENDING_REVIEW" | "APPROVED" | "AMENDED" | "REJECTED" | "REQUIRES_VALIDATION" | "SUPERSEDED";

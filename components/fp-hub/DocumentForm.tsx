@@ -99,7 +99,7 @@ export default function DocumentForm({
         <F label="…or publication year" hint="Use when only the year is known">
           <input name="publicationYear" inputMode="numeric" maxLength={4} pattern="\d{4}" defaultValue={v && !v.publicationDate && v.publicationYear ? v.publicationYear : ""} className={input} />
         </F>
-        <F label="Web link" hint={v ? "Required if the document has no file" : "Required if you don't upload a file"} wide>
+        <F label="Web link" hint={v ? "Required if the document has no file" : "Required if you don't upload a file. The page or PDF text is read from the link."} wide>
           <input name="sourceUrl" type="url" maxLength={2000} defaultValue={v?.sourceUrl ?? ""} placeholder="https://" className={input} />
         </F>
       </div>

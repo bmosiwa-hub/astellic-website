@@ -59,8 +59,12 @@ Until `FP_HUB_BLOB_TOKEN` is set, production refuses uploads (deliberately,
 so confidential files never land in the shared store). Web-link documents
 and everything else still work.
 
-AI extraction stays off: leave `FP_HUB_AI_ENABLED` unset until clients
-authorise AI processing.
+AI features (Search online, Ask the evidence, AI extraction) are off until
+you add `FP_HUB_AI_ENABLED` = `true` (Production and Preview) and, in the
+hub, tick *May use AI* for each member under Administration → Members. Online
+search sends only the typed request; questions send only public documents and
+confidential ones whose client authorisation is recorded; extraction needs
+that authorisation per document.
 
 ### 3. Set up the hub database (once)
 

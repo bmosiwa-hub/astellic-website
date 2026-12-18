@@ -152,10 +152,10 @@ export default async function DocumentPage({
           title={`Document text${all.length ? ` · ${all.length} ${all[0]?.locatorType === "PAGE" ? "pages" : "parts"}` : ""}`}
           className="lg:col-span-2"
           actions={
-            doc.storagePath && can(actor.role, "evidence.upload") ? (
+            (doc.storagePath || doc.sourceUrl) && can(actor.role, "evidence.upload") ? (
               <form action={rereadText}>
                 <input type="hidden" name="id" value={doc.id} />
-                <button className="text-xs font-semibold text-brand-teal hover:underline">Re-read text</button>
+                <button className="text-xs font-semibold text-brand-teal hover:underline">{doc.storagePath ? "Re-read text" : "Read text from link"}</button>
               </form>
             ) : undefined
           }

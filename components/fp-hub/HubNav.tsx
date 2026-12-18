@@ -62,6 +62,9 @@ export default function HubNav({ countries, admin, upcoming, user }: HubNavProps
       <nav aria-label="Hub" className="space-y-0.5">
         {link(BASE, "Dashboard")}
         {link(`${BASE}/documents`, "Evidence library")}
+        {link(`${BASE}/documents/new`, "Add document or link")}
+        {link(`${BASE}/search`, "Search online")}
+        {link(`${BASE}/ask`, "Ask the evidence")}
         {link(`${BASE}/evidence`, "Evidence register")}
         {link(`${BASE}/review`, "Review queue")}
         {link(`${BASE}/financing`, "Financing database")}

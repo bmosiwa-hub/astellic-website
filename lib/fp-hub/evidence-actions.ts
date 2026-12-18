@@ -24,6 +24,27 @@ import { checkFile, fileKindOf, FP_MAX_BYTES } from "./files";
 import { can, canAccessCountry } from "./permissions";
 import { withRef } from "./refs";
 import { verifyAndRead } from "./storage";
+import { LinkReadError, readLinkText } from "./web-text";
+
+type TextFields = { extractedText: string | null; textStatus: string; textWarnings: string[]; segmentCount: number | null };
+
+/** Reads a web link's text (web page sections or PDF pages). Never throws: a failure is recorded on the document. */
+export async function linkTextFields(url: string): Promise<TextFields> {
+  try {
+    const r = await readLinkText(url);
+    const hasText = r.segments.some((s) => s.text.trim());
+    return {
+      extractedText: hasText ? serialize(r.segments) : null,
+      textStatus: !hasText ? "NONE" : r.warnings.some((w) => /little or no text|have no text/.test(w)) ? "PARTIAL" : "OK",
+      textWarnings: [`Text read from the link (${r.kind === "pdf" ? "PDF" : "web page"}) on ${new Date().toISOString().slice(0, 10)}.`, ...r.warnings],
+      segmentCount: r.segments.length,
+    };
+  } catch (err) {
+    const msg = err instanceof LinkReadError ? err.message : "The link could not be read.";
+    if (!(err instanceof LinkReadError)) console.error("[fp-hub/evidence] link read failed", err);
+    return { extractedText: null, textStatus: "FAILED", textWarnings: [`${msg} You can still record evidence from the original by hand.`], segmentCount: null };
+  }
+}
 
 const enc = encodeURIComponent;
 const str = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
@@ -119,6 +140,8 @@ export async function createDocument(_prev: FormState, f: FormData): Promise<For
   };
   let fileKind: string = "WEB_LINK";
 
+  if (!fileUrl && meta.sourceUrl) text = await linkTextFields(meta.sourceUrl);
+
   if (fileUrl) {
     const check = checkFile({ name: fileName, size: 1 });
     if (!check.ok) return { error: check.error };
@@ -209,7 +232,20 @@ export async function updateDocument(_prev: FormState, f: FormData): Promise<For
 export async function rereadText(f: FormData): Promise<void> {
   const id = str(f, "id", 60);
   const doc = await prisma.fpSourceDocument.findUnique({ where: { id } });
-  if (!doc || !doc.storagePath || !doc.mimeType) redirect(`${FP_BASE_PATH}/documents`);
+  if (!doc || doc.deletedAt) redirect(`${FP_BASE_PATH}/documents`);
+  if (!doc.storagePath || !doc.mimeType) {
+    // A web link: read the text again from the link.
+    if (!doc.sourceUrl) redirect(`${FP_BASE_PATH}/documents/${id}`);
+    const linkActor = await requireFp("evidence.upload", doc.countryId);
+    const fields = await linkTextFields(doc.sourceUrl);
+    // Keep the earlier text if the link can't be read now.
+    const data = fields.textStatus === "FAILED" && doc.extractedText ? { textWarnings: fields.textWarnings } : fields;
+    await prisma.fpSourceDocument.update({ where: { id }, data });
+    await fpAudit(linkActor, { action: "UPDATE", entityType: "FpSourceDocument", entityId: id, detail: `Text read from link (${fields.textStatus})` });
+    revalidatePath(`${FP_BASE_PATH}/documents/${id}`);
+    const ok = fields.textStatus === "FAILED" ? `err=${enc(fields.textWarnings[0])}` : `ok=${enc("Text read from the link.")}`;
+    redirect(`${FP_BASE_PATH}/documents/${id}?${ok}`);
+  }
   const actor = await requireFp("evidence.upload", doc.countryId);
   const { readStored } = await import("./storage");
   const buf = await readStored(doc.storagePath, FP_MAX_BYTES);

@@ -28,7 +28,7 @@ export function fpAiModel(): string {
 }
 
 let client: Anthropic | null = null;
-function anthropic(): Anthropic {
+export function anthropic(): Anthropic {
   client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim(), timeout: 280_000, maxRetries: 1 });
   return client;
 }

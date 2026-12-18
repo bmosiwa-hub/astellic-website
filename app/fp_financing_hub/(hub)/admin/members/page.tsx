@@ -71,7 +71,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                     <input type="checkbox" name="active" defaultChecked={m.active} /> Active
                   </label>
                   <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" name="aiUseAllowed" defaultChecked={m.aiUseAllowed} /> May run AI extraction
+                    <input type="checkbox" name="aiUseAllowed" defaultChecked={m.aiUseAllowed} /> May use AI (search online, ask the evidence, extraction)
                   </label>
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" name="allCountries" defaultChecked={m.allCountries} /> All countries
