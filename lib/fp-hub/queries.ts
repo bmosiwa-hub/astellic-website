@@ -2,7 +2,7 @@
  * FP Financing Hub — read queries. Every function takes the actor's access
  * scope and only returns countries the member may see.
  */
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { countryProgress, type Measure } from "./progress";
 import type { FpAccessScope } from "./permissions";
 

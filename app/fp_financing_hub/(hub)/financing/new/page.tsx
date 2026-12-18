@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import FinancingForm, { type FinInitial } from "@/components/fp-hub/FinancingForm";
 import { Notice, PageHeader, Panel } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH, LOCATOR_LABELS } from "@/lib/fp-hub/constants";
 import { valueLine } from "@/lib/fp-hub/evidence-queries";

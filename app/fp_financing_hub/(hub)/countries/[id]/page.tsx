@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Flash, Notice, PageHeader, Panel, Pill, ProgressRow, SectionStatus, fmtDate } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH, FRAMEWORK, WORKSPACE_SECTIONS } from "@/lib/fp-hub/constants";
 import { countryLabel, countrySummaries } from "@/lib/fp-hub/queries";

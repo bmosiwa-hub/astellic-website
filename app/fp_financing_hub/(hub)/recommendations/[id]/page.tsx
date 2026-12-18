@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import ActionForm from "@/components/fp-hub/ActionForm";
 import EvidenceLinks from "@/components/fp-hub/EvidenceLinks";
 import { Flash, PageHeader, Panel, Pill, btnSecondary, fmtDate, textareaCls } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH, RECOMMENDATION_AREAS } from "@/lib/fp-hub/constants";
 import { isValidated, linksFor } from "@/lib/fp-hub/link-queries";

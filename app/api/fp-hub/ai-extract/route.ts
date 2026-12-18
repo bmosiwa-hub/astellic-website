@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { batchLabel, checkItems, norm, planBatches } from "@/lib/fp-hub/ai-check";
 import { AiRunError, fpAiConfigured, runAiExtraction } from "@/lib/fp-hub/ai-extract";
 import { fpAudit, getFpActor } from "@/lib/fp-hub/auth";

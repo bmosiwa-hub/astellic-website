@@ -4,7 +4,7 @@ import DocumentForm from "@/components/fp-hub/DocumentForm";
 import AiExtractPanel from "@/components/fp-hub/AiExtractPanel";
 import ExtractForm from "@/components/fp-hub/ExtractForm";
 import { Flash, Notice, PageHeader, Panel, Pill, btnDanger, btnSecondary, fmtDate, inputCls } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { DOC_TYPE_LABELS, EXTRACT_KIND_LABELS, FP_BASE_PATH, STATEMENT_LABELS, VALIDATION_LABELS } from "@/lib/fp-hub/constants";
 import { removeDocument, rereadText } from "@/lib/fp-hub/evidence-actions";

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { STATUS_TONE } from "@/components/fp-hub/EvidenceCard";
 import FinReviewPanel from "@/components/fp-hub/FinReviewPanel";
 import { Flash, PageHeader, Panel, Pill, btnSecondary, fmtDate } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH, SCOPE_LABELS, STAGE_LABELS, VALIDATION_LABELS } from "@/lib/fp-hub/constants";
 import { canEditStatus, formatMoney, periodOf } from "@/lib/fp-hub/financing";

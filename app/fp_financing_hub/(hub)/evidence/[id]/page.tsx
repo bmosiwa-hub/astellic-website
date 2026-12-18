@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import EvidenceCard from "@/components/fp-hub/EvidenceCard";
 import ReviewPanel from "@/components/fp-hub/ReviewPanel";
 import { Flash, PageHeader, Panel, fmtDate } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import Link from "next/link";
 import { FIGURE_KINDS, FP_BASE_PATH, VALIDATION_LABELS } from "@/lib/fp-hub/constants";

@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 
 export async function memberOptions() {
   const m = await prisma.fpMember.findMany({ where: { user: { active: true } }, select: { id: true, user: { select: { name: true } } }, orderBy: { user: { name: "asc" } } });

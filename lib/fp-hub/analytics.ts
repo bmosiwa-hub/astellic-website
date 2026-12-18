@@ -4,7 +4,7 @@
  * runs the indicators. Nothing is defaulted silently: a missing choice means
  * the indicator says what it needs.
  */
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import {
   allocationExpenditureDifference,
   budgetExecutionRate,

@@ -15,7 +15,7 @@
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { fpAudit, requireFp, type FpActor } from "./auth";
 import { DOC_TYPE_LABELS, EXTRACT_KIND_LABELS, FP_BASE_PATH, LOCATOR_LABELS, STATEMENT_LABELS, THEMES } from "./constants";
 import { extractText, serialize } from "./extract";

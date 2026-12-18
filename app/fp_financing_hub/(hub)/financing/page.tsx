@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { STATUS_TONE } from "@/components/fp-hub/EvidenceCard";
 import { Flash, PageHeader, Pill, Table, btnPrimary, btnSecondary, inputCls } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH, SCOPE_LABELS, STAGE_LABELS, VALIDATION_LABELS } from "@/lib/fp-hub/constants";
 import { formatMoney, periodOf } from "@/lib/fp-hub/financing";

@@ -1,5 +1,5 @@
 import { Flash, Notice, PageHeader, Panel, Pill, btnDanger, btnPrimary, btnSecondary, fmtDate, inputCls, textareaCls } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { addCountry, addFinancialYear, deleteFinancialYear, saveCountry } from "@/lib/fp-hub/admin-actions";
 

@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
+import { fpDb } from "@/lib/fp-hub/db";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { authConfig } from "@/auth.config";
@@ -20,7 +21,11 @@ const loginSchema = z.object({
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-async function recordLoginEvent(opts: {
+// Each helper takes the database to use: the website's, or the FP Financing
+// Hub's own (hub accounts and their sign-in records live only in the hub database).
+type Db = typeof prisma;
+
+async function recordLoginEvent(db: Db, opts: {
   email:         string;
   userId?:       string;
   success:       boolean;
@@ -29,7 +34,7 @@ async function recordLoginEvent(opts: {
   failureReason?: string;
 }) {
   try {
-    await prisma.loginEvent.create({
+    await db.loginEvent.create({
       data: {
         email:         opts.email,
         userId:        opts.userId,
@@ -45,18 +50,18 @@ async function recordLoginEvent(opts: {
   }
 }
 
-async function getOrCreateAttemptRecord(email: string) {
-  return prisma.loginAttempt.upsert({
+async function getOrCreateAttemptRecord(db: Db, email: string) {
+  return db.loginAttempt.upsert({
     where:  { email },
     update: {},
     create: { email, attempts: 0 },
   });
 }
 
-async function incrementFailure(email: string, currentAttempts: number) {
+async function incrementFailure(db: Db, email: string, currentAttempts: number) {
   const newCount   = currentAttempts + 1;
   const shouldLock = newCount >= MAX_ATTEMPTS;
-  await prisma.loginAttempt.update({
+  await db.loginAttempt.update({
     where: { email },
     data: {
       attempts:      newCount,
@@ -67,13 +72,13 @@ async function incrementFailure(email: string, currentAttempts: number) {
   return { locked: shouldLock, attemptsLeft: Math.max(0, MAX_ATTEMPTS - newCount) };
 }
 
-async function resetAttempts(email: string, userId: string) {
+async function resetAttempts(db: Db, email: string, userId: string) {
   await Promise.all([
-    prisma.loginAttempt.update({
+    db.loginAttempt.update({
       where: { email },
       data:  { attempts: 0, lockedUntil: null, lastAttemptAt: new Date() },
     }).catch(() => {}),
-    prisma.user.update({
+    db.user.update({
       where: { id: userId },
       data:  {
         failedLoginCount: 0,
@@ -137,10 +142,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const ipAddress = (credentials?.ipAddress as string) || "unknown";
         const userAgent = (credentials?.userAgent as string) || "unknown";
 
+        // Which system the form belongs to. FP Hub accounts live in the hub's
+        // own database (FP_HUB_DATABASE_URL), so a hub sign-in reads and writes
+        // only there, and the website's sign-in never touches hub tables.
+        const portal = credentials?.portal === "hphub" ? "hphub" : credentials?.portal === "fphub" ? "fphub" : "astelfin";
+        const db: Db = portal === "fphub" ? fpDb : prisma;
+
         // ── 1. Lockout check ────────────────────────────────────────────────
-        const attemptRec = await getOrCreateAttemptRecord(email);
+        const attemptRec = await getOrCreateAttemptRecord(db, email);
         if (attemptRec.lockedUntil && attemptRec.lockedUntil > new Date()) {
-          await recordLoginEvent({
+          await recordLoginEvent(db, {
             email, success: false, ipAddress, userAgent,
             failureReason: "ACCOUNT_LOCKED",
           });
@@ -148,20 +159,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         // ── 2. Find user ─────────────────────────────────────────────────────
-        const user = await prisma.user.findUnique({
-          where:  { email },
-          select: {
-            id: true, name: true, email: true, passwordHash: true, role: true,
-            active: true, lockedUntil: true, mustChangePassword: true,
-            totpEnabled: true, astelfinAccess: true,
-            hpMember: { select: { role: true, active: true } },
-            fpMember: { select: { role: true, active: true } },
-          },
-        });
+        const base = {
+          id: true, name: true, email: true, passwordHash: true, role: true,
+          active: true, lockedUntil: true, mustChangePassword: true,
+          totpEnabled: true, astelfinAccess: true,
+        } as const;
+        const user =
+          portal === "fphub"
+            ? await fpDb.user.findUnique({ where: { email }, select: { ...base, fpMember: { select: { role: true, active: true } } } })
+            : await prisma.user.findUnique({ where: { email }, select: { ...base, hpMember: { select: { role: true, active: true } } } });
 
         if (!user) {
-          await incrementFailure(email, attemptRec.attempts);
-          await recordLoginEvent({
+          await incrementFailure(db, email, attemptRec.attempts);
+          await recordLoginEvent(db, {
             email, success: false, ipAddress, userAgent,
             failureReason: "USER_NOT_FOUND",
           });
@@ -169,7 +179,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         if (!user.active) {
-          await recordLoginEvent({
+          await recordLoginEvent(db, {
             email, userId: user.id, success: false, ipAddress, userAgent,
             failureReason: "ACCOUNT_INACTIVE",
           });
@@ -178,7 +188,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         // Also check User-level lock (in case admin locked via the settings page)
         if (user.lockedUntil && user.lockedUntil > new Date()) {
-          await recordLoginEvent({
+          await recordLoginEvent(db, {
             email, userId: user.id, success: false, ipAddress, userAgent,
             failureReason: "ACCOUNT_LOCKED",
           });
@@ -186,17 +196,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         // ── 2b. System access ────────────────────────────────────────────────
-        const portal    = credentials?.portal === "hphub" ? "hphub" : credentials?.portal === "fphub" ? "fphub" : "astelfin";
-        const hpRole    = user.hpMember?.active ? user.hpMember.role : null;
-        const fpRole    = user.fpMember?.active ? user.fpMember.role : null;
+        const hpRole    = "hpMember" in user && user.hpMember?.active ? user.hpMember.role : null;
+        const fpRole    = "fpMember" in user && user.fpMember?.active ? user.fpMember.role : null;
         const hasAccess = portal === "hphub" ? !!hpRole : portal === "fphub" ? !!fpRole : user.astelfinAccess;
 
         // ── 3. Password check ────────────────────────────────────────────────
         const valid = await bcrypt.compare(password, user.passwordHash);
 
         if (!valid) {
-          const { locked, attemptsLeft } = await incrementFailure(email, attemptRec.attempts);
-          await recordLoginEvent({
+          const { locked, attemptsLeft } = await incrementFailure(db, email, attemptRec.attempts);
+          await recordLoginEvent(db, {
             email, userId: user.id, success: false, ipAddress, userAgent,
             failureReason: locked
               ? `ACCOUNT_LOCKED_AFTER_${MAX_ATTEMPTS}_ATTEMPTS`
@@ -208,7 +217,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // Checked after the password, so the response can't be used to probe
         // which accounts exist or which systems they can use.
         if (!hasAccess) {
-          await recordLoginEvent({
+          await recordLoginEvent(db, {
             email, userId: user.id, success: false, ipAddress, userAgent,
             failureReason: portal === "hphub" ? "NO_HPHUB_ACCESS" : portal === "fphub" ? "NO_FPHUB_ACCESS" : "NO_ASTELFIN_ACCESS",
           });
@@ -216,10 +225,27 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         // ── 4. Success — reset counters ──────────────────────────────────────
-        await resetAttempts(email, user.id);
-        await recordLoginEvent({
+        await resetAttempts(db, email, user.id);
+        await recordLoginEvent(db, {
           email, userId: user.id, success: true, ipAddress, userAgent,
         });
+
+        // A hub session carries no website rights, whatever the hub account's
+        // own fields say: no Astelfin access (middleware refuses it), no HP-Hub
+        // role, and a site role that no website check recognises.
+        if (portal === "fphub") {
+          return {
+            id:                 user.id,
+            name:               user.name,
+            email:              user.email,
+            role:               "FP_HUB",
+            mustChangePassword: user.mustChangePassword,
+            totpEnabled:        false,
+            astelfinAccess:     false,
+            hpRole:             null,
+            fpRole,
+          };
+        }
 
         return {
           id:                 user.id,
@@ -230,7 +256,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           totpEnabled:        user.totpEnabled,
           astelfinAccess:     user.astelfinAccess,
           hpRole,
-          fpRole,
+          fpRole:             null,
         };
       },
     }),

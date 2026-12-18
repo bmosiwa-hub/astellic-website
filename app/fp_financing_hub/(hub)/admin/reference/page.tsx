@@ -1,5 +1,5 @@
 import { Flash, PageHeader, Panel, Table, btnPrimary, btnSecondary, inputCls } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { SOURCE_TYPES } from "@/lib/fp-hub/financing";
 import { deleteReference, saveAgent, saveSource } from "@/lib/fp-hub/reference-actions";

@@ -3,7 +3,7 @@
 /** Country workspace: section narrative and status. */
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { fpAudit, requireFp } from "./auth";
 import { FP_BASE_PATH, WORKSPACE_SECTIONS } from "./constants";
 import { can } from "./permissions";

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { fpAudit, getFpActor } from "@/lib/fp-hub/auth";
 import { safeFileName } from "@/lib/fp-hub/files";
 import { canAccessCountry } from "@/lib/fp-hub/permissions";

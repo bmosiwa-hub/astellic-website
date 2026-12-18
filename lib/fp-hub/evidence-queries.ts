@@ -4,7 +4,7 @@
  * export share one filter definition, so an export is exactly what was shown.
  */
 import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { SCOPE_LABELS, STAGE_LABELS } from "./constants";
 import type { FpAccessScope } from "./permissions";
 

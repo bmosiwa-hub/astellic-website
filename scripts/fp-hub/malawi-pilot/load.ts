@@ -6,14 +6,14 @@
  * texts/ holds the text of each public PDF as read on 2026-12-18 (page markers
  * as produced by lib/fp-hub/extract.ts). Source URLs are in the list below.
  *
- * Needs DATABASE_URL and an existing FP Hub ADMIN member (seed with --grant first).
+ * Needs FP_HUB_DATABASE_URL (the hub database) and an FP Hub ADMIN member (seed --create-admin first).
  * Safe to re-run: a document whose web link is already in the library is skipped.
  *
  *   npx tsx --tsconfig tsconfig.json scripts/fp-hub/malawi-pilot/load.ts             check only
  *   npx tsx --tsconfig tsconfig.json scripts/fp-hub/malawi-pilot/load.ts --write     check, then load
  */
 import { readFileSync } from "node:fs";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { auditEvent } from "@/lib/audit";
 import { deserialize } from "@/lib/fp-hub/extract";
 import { applyScale, normaliseAmount, type Scale } from "@/lib/fp-hub/amounts";
@@ -390,7 +390,7 @@ const norm = (s: string) => s.replace(/\s+/g, " ").trim();
         },
       }),
     );
-    await auditEvent(ctx, { action: "CREATE", entityType: "FpSourceDocument", entityId: doc.id, newValue: { ref: doc.ref, title: doc.title, countryId: doc.countryId, sourceUrl: doc.sourceUrl } });
+    await auditEvent(ctx, { action: "CREATE", entityType: "FpSourceDocument", entityId: doc.id, newValue: { ref: doc.ref, title: doc.title, countryId: doc.countryId, sourceUrl: doc.sourceUrl } }, prisma);
     console.log(`${doc.ref}  ${d.title}`);
 
     for (const e of d.entries) {
@@ -418,7 +418,7 @@ const norm = (s: string) => s.replace(/\s+/g, " ").trim();
         }),
       );
       await prisma.fpValidationEvent.create({ data: { entityType: "FpEvidenceExtract", entityId: ex.id, action: "CREATE", toStatus: "PENDING_REVIEW", after: value, actorId: member.id } });
-      await auditEvent(ctx, { action: "CREATE", entityType: "FpEvidenceExtract", entityId: ex.id, newValue: { ref: ex.ref, documentId: doc.id, locator, kind: e.kind, value } });
+      await auditEvent(ctx, { action: "CREATE", entityType: "FpEvidenceExtract", entityId: ex.id, newValue: { ref: ex.ref, documentId: doc.id, locator, kind: e.kind, value } }, prisma);
       console.log(`   ${ex.ref}  ${e.kind}  ${locator}`);
     }
   }

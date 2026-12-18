@@ -68,6 +68,8 @@ export async function auditEvent(
     changedFields?: string[];    // list of field names that changed
     detail?:       string;
   },
+  // The FP Financing Hub passes its own database so its trail stays there.
+  db: Pick<typeof prisma, "auditEvent"> = prisma,
 ): Promise<void> {
   const now = new Date().toISOString();
 
@@ -82,7 +84,7 @@ export async function auditEvent(
     newValue:      event.newValue,
   });
 
-  await prisma.auditEvent.create({
+  await db.auditEvent.create({
     data: {
       userId:        ctx.userId,
       userEmail:     ctx.userEmail,

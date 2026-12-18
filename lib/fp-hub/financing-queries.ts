@@ -1,6 +1,6 @@
 /** Read-side helpers for the financing database (server only). */
 import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import type { FpActor } from "./auth";
 import { SCOPE_LABELS, STAGE_LABELS } from "./constants";
 import { canAccessCountry, countryFilter } from "./permissions";

@@ -3,7 +3,7 @@
 /** Funding sources and financing agents (reference data). Administrators only; audited. */
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { fpAudit, requireFp } from "./auth";
 import { FP_BASE_PATH } from "./constants";
 import { SOURCE_TYPES } from "./financing";

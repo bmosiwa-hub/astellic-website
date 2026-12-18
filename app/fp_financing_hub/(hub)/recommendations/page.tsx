@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Flash, PageHeader, Pill, Table, btnPrimary, btnSecondary, inputCls } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH, RECOMMENDATION_AREAS } from "@/lib/fp-hub/constants";
 import { can, canAccessCountry, countryFilter } from "@/lib/fp-hub/permissions";

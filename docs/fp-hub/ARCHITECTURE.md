@@ -118,6 +118,7 @@ Existing (already set): `DATABASE_URL`, `AUTH_SECRET`, `BLOB_READ_WRITE_TOKEN`, 
 New:
 
 ```
+FP_HUB_DATABASE_URL=      # the hub's OWN Postgres database (required; never the website's)
 FP_HUB_BLOB_TOKEN=        # dedicated PRIVATE Vercel Blob store (required in production)
 FP_HUB_AI_ENABLED=false   # master switch; AI calls are refused while false
 FP_HUB_AI_MODEL=          # Claude model id for extraction
@@ -261,11 +262,20 @@ the client's authorisation on the document (with a note of how it was given).
   The register CSV export needs the export permission, is audited, and
   neutralises spreadsheet formulas.
 
-## 6. Seeding and first administrator
+**Separate database.** All hub code uses `fpDb` (`lib/fp-hub/db.ts`), bound to
+`FP_HUB_DATABASE_URL`: hub data, hub-only accounts, their sign-in records and
+the hub's audit trail. The website's `DATABASE_URL` is never used by the hub.
+Sign-in (`lib/auth.ts`) uses the hub database for the `fphub` portal only, and
+a hub session carries no website rights (no Astelfin access, no HP-Hub role,
+site role `FP_HUB`).
+
+## 6. Database setup, seeding and first administrator
 
 ```
+npm run fp-hub:setup-db                     # new EMPTY hub database: tables + rules (prisma/fp-hub-db/rules.sql)
 npm run fp-hub:seed                         # idempotent; never overwrites edits
-npm run fp-hub:seed -- --grant you@x.com    # make an existing account an FP Hub Administrator
+npm run fp-hub:seed -- --create-admin you@x.com --name "Your Name"   # asks for the password (hidden)
+npm run fp-hub:seed -- --grant you@x.com    # make an existing hub account an Administrator
 ```
 
 Country 1 is Malawi (pilot, MWK). Countries 2–6 are unnamed until confirmed.

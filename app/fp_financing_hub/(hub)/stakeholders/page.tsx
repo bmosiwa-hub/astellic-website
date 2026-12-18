@@ -3,7 +3,7 @@ import ActionForm from "@/components/fp-hub/ActionForm";
 import StakeholderFields from "@/components/fp-hub/StakeholderFields";
 import StakeholderMatrix from "@/components/fp-hub/StakeholderMatrix";
 import { Flash, PageHeader, Panel, Pill, Table, btnSecondary, inputCls } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH } from "@/lib/fp-hub/constants";
 import { can } from "@/lib/fp-hub/permissions";

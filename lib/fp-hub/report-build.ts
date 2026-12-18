@@ -7,7 +7,7 @@
  * Anything excluded is counted in a note so the reader knows it exists.
  * Missing data stays missing: tables say "Data not available".
  */
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import {
   allocationExpenditureDifference,
   budgetExecutionRate,

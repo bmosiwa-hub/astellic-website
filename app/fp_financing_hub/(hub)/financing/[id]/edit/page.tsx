@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import FinancingForm from "@/components/fp-hub/FinancingForm";
 import { PageHeader, Panel } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH } from "@/lib/fp-hub/constants";
 import { canEditStatus } from "@/lib/fp-hub/financing";

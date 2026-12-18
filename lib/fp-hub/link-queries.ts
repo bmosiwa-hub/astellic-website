@@ -1,5 +1,5 @@
 /** Evidence linked to roadmap scores, recommendations and stakeholders (server only). */
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 
 export type LinkEntity = "ROADMAP_SCORE" | "RECOMMENDATION" | "STAKEHOLDER";
 

@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import ActionForm from "@/components/fp-hub/ActionForm";
 import RecommendationFields from "@/components/fp-hub/RecommendationFields";
 import { Notice, PageHeader, Panel } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH } from "@/lib/fp-hub/constants";
 import { memberOptions, recValues } from "@/lib/fp-hub/rec-queries";

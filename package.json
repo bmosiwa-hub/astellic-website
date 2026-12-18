@@ -11,6 +11,7 @@
     "test": "vitest run",
     "hp-hub:seed": "ts-node -P prisma/tsconfig.seed.json prisma/seed-hp-hub.ts",
     "fp-hub:seed": "ts-node -P prisma/tsconfig.seed.json prisma/seed-fp-hub.ts",
+    "fp-hub:setup-db": "npx tsx scripts/fp-hub/setup-db.ts",
     "typecheck": "tsc --noEmit"
   },
   "prisma": {

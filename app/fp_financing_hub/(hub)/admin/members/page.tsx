@@ -1,7 +1,7 @@
 import CreateAccountForm from "@/components/fp-hub/CreateAccountForm";
 import { Flash, Notice, PageHeader, Panel, Pill, btnPrimary, btnSecondary, fmtDate, inputCls } from "@/components/fp-hub/ui";
 import { fpAiConfigured, fpAiModel } from "@/lib/fp-hub/ai-extract";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { grantMember, updateMember } from "@/lib/fp-hub/admin-actions";
 import { countryLabel } from "@/lib/fp-hub/queries";

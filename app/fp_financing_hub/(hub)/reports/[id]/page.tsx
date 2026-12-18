@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import ActionForm from "@/components/fp-hub/ActionForm";
 import CitedText from "@/components/fp-hub/CitedText";
 import { Flash, PageHeader, Panel, Pill, btnSecondary, fmtDate, textareaCls } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { can, canAccessCountry } from "@/lib/fp-hub/permissions";
 import { countryLabel } from "@/lib/fp-hub/queries";

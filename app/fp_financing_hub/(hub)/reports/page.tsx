@@ -1,7 +1,7 @@
 import Link from "next/link";
 import ActionForm from "@/components/fp-hub/ActionForm";
 import { Flash, PageHeader, Panel, Pill, Table, fmtDate, inputCls } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH } from "@/lib/fp-hub/constants";
 import { can, canAccessCountry } from "@/lib/fp-hub/permissions";

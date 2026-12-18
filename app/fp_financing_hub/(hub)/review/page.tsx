@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import EvidenceCard from "@/components/fp-hub/EvidenceCard";
 import ReviewPanel from "@/components/fp-hub/ReviewPanel";
 import { Flash, Notice, PageHeader, btnSecondary, inputCls } from "@/components/fp-hub/ui";
-import { prisma } from "@/lib/prisma";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { EXTRACT_KIND_LABELS, FP_BASE_PATH } from "@/lib/fp-hub/constants";
 import { can } from "@/lib/fp-hub/permissions";
