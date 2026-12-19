@@ -33,8 +33,8 @@ export default async function RootLayout({
   const isHerVoice = pathname.startsWith("/hervoice_26");
   // HP-Hub's admin portal has its own shell; the public HP-Hub pages use the site chrome.
   const isHpAdmin = pathname.startsWith("/hp-hub/admin");
-  // The FP Financing Hub is a private app with its own shell.
-  const isFpHub = pathname === "/fp_financing_hub" || pathname.startsWith("/fp_financing_hub/");
+  // The FP Financing Hub portal has its own shell; its public library uses the site chrome.
+  const isFpHub = pathname === "/fp_financing_hub/portal" || pathname.startsWith("/fp_financing_hub/portal/");
   const isStandalone = isFinance || isHerVoice || isHpAdmin || isFpHub;
 
   return (

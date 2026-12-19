@@ -144,7 +144,7 @@ async function createAdmin(email: string, name: string) {
       fpMember: { create: { role: "ADMIN", allCountries: true } },
     },
   });
-  console.log(`${email} created as an FP Financing Hub Administrator (all countries). Sign in at /fp_financing_hub/login.`);
+  console.log(`${email} created as an FP Financing Hub Administrator (all countries). Sign in at /fp_financing_hub/portal/login.`);
 }
 
 async function grantAdmin(email: string) {

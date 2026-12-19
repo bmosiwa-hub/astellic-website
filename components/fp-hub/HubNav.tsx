@@ -4,8 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useState } from "react";
+import { FP_BASE_PATH } from "@/lib/fp-hub/constants";
 
-const BASE = "/fp_financing_hub";
+const BASE = FP_BASE_PATH;
 
 export interface HubNavProps {
   countries: { id: string; label: string; isPilot: boolean }[];
@@ -63,6 +64,7 @@ export default function HubNav({ countries, admin, upcoming, user }: HubNavProps
         {link(BASE, "Dashboard")}
         {link(`${BASE}/documents`, "Evidence library")}
         {link(`${BASE}/documents/new`, "Add document or link")}
+        {link(`${BASE}/discovery`, "New documents")}
         {link(`${BASE}/search`, "Search online")}
         {link(`${BASE}/ask`, "Ask the evidence")}
         {link(`${BASE}/evidence`, "Evidence register")}

@@ -9,7 +9,7 @@ const input =
 
 function safeCallback(raw: string | null): string {
   // Only allow returning to HP-Hub admin pages (no open redirects).
-  return raw && raw.startsWith("/fp_financing_hub") && !raw.startsWith("//") ? raw : "/fp_financing_hub";
+  return raw && raw.startsWith("/fp_financing_hub/portal") && !raw.startsWith("//") ? raw : "/fp_financing_hub/portal";
 }
 
 export default function LoginForm() {

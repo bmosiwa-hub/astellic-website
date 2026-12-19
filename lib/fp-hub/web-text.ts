@@ -133,6 +133,46 @@ export function htmlToSegments(html: string): { title: string | null; segments: 
   return { title, segments };
 }
 
+/** Fetches a public link (same safety checks) and returns its bytes and type. */
+export async function fetchPublic(rawUrl: string, maxBytes = MAX_BYTES): Promise<{ buf: Buffer; type: string; finalUrl: string }> {
+  let res: Response;
+  let finalUrl: string;
+  try {
+    ({ res, url: finalUrl } = await fetchChecked(rawUrl));
+  } catch (err) {
+    if (err instanceof LinkReadError) throw err;
+    if ((err as Error).name === "TimeoutError") throw new LinkReadError("The website took too long to respond.");
+    throw new LinkReadError("Couldn't open that link.");
+  }
+  if (!res.ok) throw new LinkReadError(`The website answered with an error (${res.status}).`);
+  const len = Number(res.headers.get("content-length") ?? 0);
+  if (len > maxBytes) throw new LinkReadError("The file is too large.");
+  const buf = await readBody(res);
+  if (buf.length > maxBytes) throw new LinkReadError("The file is too large.");
+  return { buf, type: (res.headers.get("content-type") ?? "").toLowerCase(), finalUrl };
+}
+
+/** The preview image a web page declares (og:image, twitter:image), as an absolute URL. */
+export function pageImage(html: string, pageUrl: string): string | null {
+  const head = html.slice(0, 200_000);
+  const metas = [...head.matchAll(/<meta\b[^>]*>/gi)].map((m) => m[0]);
+  for (const key of ["og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src"]) {
+    for (const tag of metas) {
+      const name = /(?:property|name)\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1]?.toLowerCase();
+      const content = /content\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
+      if (name === key && content) {
+        try {
+          const u = new URL(decode(content.trim()), pageUrl);
+          if (u.protocol === "https:" || u.protocol === "http:") return u.toString();
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  }
+  return null;
+}
+
 /** Fetches a link and returns its text as segments (PDF pages, or web page sections). */
 export async function readLinkText(rawUrl: string): Promise<LinkText> {
   let res: Response;

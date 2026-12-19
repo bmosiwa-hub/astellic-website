@@ -1,5 +1,6 @@
 /** Evidence linked to roadmap scores, recommendations and stakeholders (server only). */
 import { fpDb as prisma } from "@/lib/fp-hub/db";
+import { FP_BASE_PATH } from "@/lib/fp-hub/constants";
 
 export type LinkEntity = "ROADMAP_SCORE" | "RECOMMENDATION" | "STAKEHOLDER";
 
@@ -25,7 +26,7 @@ export async function validatedCount(entityType: LinkEntity, id: string): Promis
 
 /** Country, editability and page of a linkable entity. */
 export async function linkTarget(entityType: LinkEntity, id: string): Promise<{ countryId: string; editable: boolean; back: string; label: string } | null> {
-  const base = "/fp_financing_hub";
+  const base = FP_BASE_PATH;
   if (entityType === "ROADMAP_SCORE") {
     const s = await prisma.fpRoadmapScore.findUnique({ where: { id }, include: { assessment: { select: { id: true, countryId: true, status: true } }, criterion: { select: { code: true } } } });
     return s && { countryId: s.assessment.countryId, editable: s.assessment.status === "DRAFT", back: `${base}/roadmap/${s.assessment.id}#${s.criterion.code}`, label: s.criterion.code };

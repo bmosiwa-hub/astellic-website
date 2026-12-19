@@ -2,8 +2,9 @@ import Link from "next/link";
 import { inputCls } from "@/components/fp-hub/ui";
 import { linkEvidence, unlinkEvidence } from "@/lib/fp-hub/link-actions";
 import type { LinkEntity, LinkRow } from "@/lib/fp-hub/link-queries";
+import { FP_BASE_PATH } from "@/lib/fp-hub/constants";
 
-const BASE = "/fp_financing_hub";
+const BASE = FP_BASE_PATH;
 
 /** Linked evidence with an add-by-reference form. Server component; the server re-checks everything. */
 export default function EvidenceLinks({ entityType, entityId, links, canEdit, compact }: { entityType: LinkEntity; entityId: string; links: LinkRow[]; canEdit: boolean; compact?: boolean }) {

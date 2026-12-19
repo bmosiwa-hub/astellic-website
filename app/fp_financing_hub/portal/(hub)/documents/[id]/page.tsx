@@ -6,8 +6,9 @@ import ExtractForm from "@/components/fp-hub/ExtractForm";
 import { Flash, Notice, PageHeader, Panel, Pill, btnDanger, btnSecondary, fmtDate, inputCls } from "@/components/fp-hub/ui";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
-import { DOC_TYPE_LABELS, EXTRACT_KIND_LABELS, FP_BASE_PATH, STATEMENT_LABELS, VALIDATION_LABELS } from "@/lib/fp-hub/constants";
+import { DOC_TYPE_LABELS, EXTRACT_KIND_LABELS, FP_BASE_PATH, FP_PUBLIC_PATH, STATEMENT_LABELS, VALIDATION_LABELS } from "@/lib/fp-hub/constants";
 import { removeDocument, rereadText } from "@/lib/fp-hub/evidence-actions";
+import { setPublicListing } from "@/lib/fp-hub/discovery-actions";
 import { effectiveValue, pubDate, valueLine } from "@/lib/fp-hub/evidence-queries";
 import { batchLabel, planBatches } from "@/lib/fp-hub/ai-check";
 import { fpAiConfigured } from "@/lib/fp-hub/ai-extract";
@@ -140,6 +141,28 @@ export default async function DocumentPage({
               </div>
             </details>
           )}
+          <div className="mt-4 border-t border-gray-100 pt-3 text-xs">
+            {doc.confidential ? (
+              <p className="text-brand-muted">Confidential: never shown on the public library.</p>
+            ) : doc.publicListed ? (
+              <p className="text-brand-muted">
+                Shown on the{" "}
+                <a href={`${FP_PUBLIC_PATH}/sources/${doc.ref}`} className="text-brand-teal hover:underline">
+                  public library
+                </a>{" "}
+                (with validated evidence only).
+              </p>
+            ) : (
+              <p className="text-brand-muted">Not shown on the public library.</p>
+            )}
+            {!doc.confidential && can(actor.role, "data.review") && (
+              <form action={setPublicListing} className="mt-1">
+                <input type="hidden" name="id" value={doc.id} />
+                <input type="hidden" name="on" value={doc.publicListed ? "0" : "1"} />
+                <button className="font-semibold text-brand-teal hover:underline">{doc.publicListed ? "Remove from the public library" : "Show on the public library"}</button>
+              </form>
+            )}
+          </div>
           {can(actor.role, "country.manage") && doc.extracts.length === 0 && (
             <form action={removeDocument} className="mt-4">
               <input type="hidden" name="id" value={doc.id} />

@@ -8,6 +8,7 @@ import { can, canAccessCountry } from "@/lib/fp-hub/permissions";
 import { countryLabel } from "@/lib/fp-hub/queries";
 import { moveReport, refreshReport, saveSection } from "@/lib/fp-hub/report-actions";
 import { blocks, reportFlags, REPORT_STATUS, REPORT_TYPES, type Citation, type ReportSection, type ReportStatus, type ReportTable } from "@/lib/fp-hub/report-model";
+import { FP_BASE_PATH } from "@/lib/fp-hub/constants";
 
 export const metadata = { title: "Report" };
 
@@ -77,7 +78,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
       <PageHeader
         title={r.title}
         description={`${REPORT_TYPES[r.type] ?? r.type} · ${r.country ? countryLabel(r.country) : countries.map(countryLabel).join(", ")} · version ${r.version}`}
-        back={{ href: "/fp_financing_hub/reports", label: "Reports" }}
+        back={{ href: `${FP_BASE_PATH}/reports`, label: "Reports" }}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone={REPORT_STATUS[status].tone}>{REPORT_STATUS[status].label}</Pill>

@@ -5,7 +5,10 @@
  * to extend.
  */
 
-export const FP_BASE_PATH = "/fp_financing_hub";
+/** The signed-in portal. */
+export const FP_BASE_PATH = "/fp_financing_hub/portal";
+/** The public library (no sign-in). */
+export const FP_PUBLIC_PATH = "/fp_financing_hub";
 
 /** The 15 country-workspace sections, in report order. */
 export const WORKSPACE_SECTIONS = [

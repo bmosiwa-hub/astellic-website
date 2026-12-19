@@ -2862,6 +2862,7 @@ model FpCountry {
   observations         FpIndicatorObservation[]
   procurementPlans     FpProcurementPlan[]
   commodityRecords     FpCommodityFinancingRecord[]
+  candidates           FpCandidate[]
   mechanismAssessments FpCountryMechanism[]
   roadmapAssessments   FpRoadmapAssessment[]
   stakeholders         FpStakeholder[]
@@ -2942,6 +2943,10 @@ model FpSourceDocument {
   extractionStatus    FpExtractionStatus @default(NOT_REQUESTED)
   extractionError     String?
   confidential        Boolean            @default(true)
+  /// Shown in the public library (only ever when not confidential).
+  publicListed        Boolean            @default(false)
+  /// Cover image (first page or page preview) in the hub's private store.
+  thumbnailPath       String?
   uploadedById        String
   uploadedBy          FpMember           @relation("FpDocUploader", fields: [uploadedById], references: [id])
   createdAt           DateTime           @default(now())
@@ -2954,8 +2959,10 @@ model FpSourceDocument {
   observations       FpIndicatorObservation[]
   commodityRecords   FpCommodityFinancingRecord[]
   roadmapAssessments FpRoadmapAssessment[]
+  candidate          FpCandidate?
 
   @@index([countryId, docType])
+  @@index([publicListed])
   @@index([publicationDate])
 }
 
@@ -3499,4 +3506,79 @@ model FpReport {
   updatedAt   DateTime       @updatedAt
 
   @@index([countryId, type])
+}
+
+// ── FP Hub: automatic discovery of online evidence ──────────────────────────
+
+enum FpDiscoveryTrigger {
+  WEEKLY
+  MANUAL
+}
+
+enum FpDiscoveryStatus {
+  /// Weekly run sent to the AI service as a background batch.
+  SUBMITTED
+  /// Deep search started from the portal; searches run one by one.
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum FpCandidateStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+/// One automatic (weekly) or manual deep search: several targeted searches.
+model FpDiscoveryRun {
+  id          String             @id @default(cuid())
+  trigger     FpDiscoveryTrigger
+  status      FpDiscoveryStatus
+  /// Message Batch id for weekly runs.
+  batchId     String?
+  /// [{ key, label, countryId, request, status, found, added, error }]
+  tasks       Json
+  startedById String?
+  startedAt   DateTime           @default(now())
+  finishedAt  DateTime?
+  /// Sources reported (after link checks) and new ones added to the review list.
+  found       Int                @default(0)
+  added       Int                @default(0)
+  error       String?
+  candidates  FpCandidate[]
+
+  @@index([startedAt])
+}
+
+/// A document found online, waiting for a person to accept or reject it.
+/// Rejected ones stay recorded (hidden) so they aren't suggested again.
+model FpCandidate {
+  id              String            @id @default(cuid())
+  runId           String
+  run             FpDiscoveryRun    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  url             String            @unique
+  title           String
+  publisher       String?
+  year            Int?
+  docType         FpDocType
+  countryId       String?
+  country         FpCountry?        @relation(fields: [countryId], references: [id], onDelete: SetNull)
+  /// Which targeted search found it.
+  topic           String?
+  summary         String?
+  keyPoints       String[]          @default([])
+  thumbnailPath   String?
+  /// null = not tried yet; OK; NONE (nothing to show); FAILED
+  thumbnailStatus String?
+  status          FpCandidateStatus @default(PENDING)
+  decidedById     String?
+  decidedAt       DateTime?
+  rejectReason    String?
+  documentId      String?           @unique
+  document        FpSourceDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([status, createdAt])
 }

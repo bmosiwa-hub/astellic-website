@@ -103,19 +103,22 @@ Then close that PowerShell window, or run
 ### 4. Preview, then go live
 
 Push `fp-financing-hub`. Vercel builds a preview with the hub database. Sign
-in at `<preview-url>/fp_financing_hub/login` and run the smoke test. Then
+in at `<preview-url>/fp_financing_hub/portal/login` and run the smoke test. Then
 merge into `master`; Vercel deploys to www.astellic.com.
 
 ## Smoke test
 
 - [ ] Astelfin and HP-Hub admin sign-in still work (shared sign-in code changed)
-- [ ] `/fp_financing_hub` while signed out redirects to the hub login
+- [ ] `/fp_financing_hub` shows the public library without sign-in
+- [ ] `/fp_financing_hub/portal` while signed out redirects to the hub login
 - [ ] Your hub administrator signs in; dashboard shows 6 workspaces
 - [ ] While signed in to the hub, `/astelfin_26` and `/hp-hub/admin` refuse access
 - [ ] Documents: add a web-link document and open it
 - [ ] Upload a small PDF: works if `FP_HUB_BLOB_TOKEN` is set, otherwise a clear refusal
 - [ ] Reports: create a Malawi snapshot; export Word and PDF (marked DRAFT)
-- [ ] https://www.astellic.com/robots.txt disallows `/fp_financing_hub`
+- [ ] *New documents*: Run deep search now; accept one document, then find it
+      (with its cover) on the public library
+- [ ] https://www.astellic.com/robots.txt disallows `/fp_financing_hub/portal`
 - [ ] HP-Hub bulk upload still makes PDF thumbnails (PDF.js setup changed)
 
 ## Rolling back
@@ -128,11 +131,28 @@ merge into `master`; Vercel deploys to www.astellic.com.
 ## Later schema changes
 
 The hub database is set up from `prisma/schema.prisma` plus
-`prisma/fp-hub-db/rules.sql`; it doesn't use `prisma migrate`. When a future
-change adds a hub migration, apply that migration's SQL to the hub database
-(`npx prisma db execute --file ...` with `DATABASE_URL` set to the hub's
-connection string for that one command) and copy any hand-written rules into
-`rules.sql`.
+`prisma/fp-hub-db/rules.sql`; it doesn't use `prisma migrate`. When a code
+change adds hub tables or columns, update the hub database **before** the code
+goes live, with the hub connection string set as in step 3:
+
+```powershell
+npm.cmd run fp-hub:update-db
+npm.cmd run fp-hub:update-db -- --apply
+```
+
+The first shows what would change; the second applies it in one transaction.
+It applies additions only: if anything would be dropped or renamed it stops
+and changes nothing.
+
+## Weekly search: settings
+
+- `CRON_SECRET` (Production): any long random value. Vercel sends it with
+  scheduled jobs; without it the weekly search refuses to run.
+- `FP_HUB_AI_ENABLED=true` (Production, and Preview to use the Deep search
+  button there). Scheduled jobs run only on the production deployment.
+- Your account needs *May use AI* (Administration → Members) for the button.
+- `FP_HUB_INDEXING=true` only when the public library should appear in search
+  engines.
 
 ## Fixed while preparing
 

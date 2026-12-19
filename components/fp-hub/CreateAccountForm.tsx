@@ -20,7 +20,7 @@ export default function CreateAccountForm() {
         </p>
         <p className="text-xs">
           Share it securely, separately from the email address. It&rsquo;s shown only this once; the user must change it at first sign-in at
-          /fp_financing_hub/login. Then assign their countries in the table above.
+          /fp_financing_hub/portal/login. Then assign their countries in the table above.
         </p>
       </div>
     );
