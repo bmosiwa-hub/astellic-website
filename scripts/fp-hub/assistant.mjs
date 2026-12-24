@@ -59,8 +59,10 @@ function connect() {
   if (!existsSync(KEY_FILE)) writeFileSync(KEY_FILE, randomBytes(32).toString("base64url"), { mode: 0o600 });
   const hash = createHash("sha256").update(readFileSync(KEY_FILE, "utf8").trim()).digest("hex");
   console.log("Registering this computer with the live hub in Vercel ...");
-  const r = spawnSync(`npx vercel env add ${VAR} production --force`, { input: hash, encoding: "utf8", shell: true });
-  if (r.status !== 0) {
+  const r = spawnSync(`npx vercel env add ${VAR} --environment production --value ${hash} --force --yes`, { encoding: "utf8", shell: true });
+  // The command can end normally without adding anything, so look for the result.
+  const seen = spawnSync("npx vercel env ls production", { encoding: "utf8", shell: true });
+  if (r.status !== 0 || !`${seen.stdout}${seen.stderr}`.includes(VAR)) {
     console.log(`Vercel didn't accept it automatically:\n${(r.stderr || r.stdout || "").trim().split("\n").slice(-4).join("\n")}\n`);
     console.log(`Add it by hand in Vercel, under Settings, Environment Variables, for Production:\n  Name:  ${VAR}\n  Value: ${hash}\n(This value is not a secret: the key itself stays on this computer.)`);
     process.exitCode = 1;
