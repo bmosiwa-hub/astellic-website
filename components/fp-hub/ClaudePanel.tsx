@@ -1,8 +1,10 @@
+import Link from "next/link";
 import SnapshotEvidence from "@/components/fp-hub/SnapshotEvidence";
 import StopFollowing from "@/components/fp-hub/StopFollowing";
 import { Panel, fmtDate } from "@/components/fp-hub/ui";
 import { assistantWork, followedPlaces } from "@/lib/fp-hub/assistant";
 import type { FpActor } from "@/lib/fp-hub/auth";
+import { FP_BASE_PATH } from "@/lib/fp-hub/constants";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { scopeStates } from "@/lib/fp-hub/insight-engine";
 import { canAccessCountry } from "@/lib/fp-hub/permissions";
@@ -19,7 +21,7 @@ export default async function ClaudePanel({ actor }: { actor: FpActor }) {
   return (
     <Panel title="Written by Claude">
       <p className="text-sm text-brand-muted">
-        The scheduled task in your Claude app reads newly vetted evidence and adds drafts here and under Evidence summaries. It runs while the Claude app is open on your computer; use Run now there to start it at once.{" "}
+        The scheduled task in your Claude app reads newly vetted evidence and adds drafts here and under Evidence summaries. See when it runs under <Link href={`${FP_BASE_PATH}/scheduled`} className="text-brand-teal hover:underline">Scheduled</Link>.{" "}
         {visit ? `Last check: ${fmtDate(visit.seenAt, true)}.` : "It hasn't checked in yet."}
       </p>
       <h3 className="mt-5 text-sm font-semibold text-brand-navy">Waiting for its next check</h3>

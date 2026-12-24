@@ -12,7 +12,7 @@ export interface HubNavProps {
   countries: { id: string; label: string; isPilot: boolean }[];
   admin: { href: string; label: string }[];
   upcoming: string[];
-  /** May load prepared files (administrators). */
+  /** Sees scheduled tasks and may load prepared files (administrators). */
   canLoad: boolean;
   user: { name: string; role: string };
 }
@@ -68,6 +68,7 @@ export default function HubNav({ countries, admin, upcoming, canLoad, user }: Hu
         {link(`${BASE}/documents/new`, "Upload evidence")}
         {link(`${BASE}/summaries`, "Evidence summaries")}
         {link(`${BASE}/insights`, "Insights")}
+        {canLoad && link(`${BASE}/scheduled`, "Scheduled")}
         {canLoad && link(`${BASE}/load`, "Load files")}
         {link(`${BASE}/documents`, "All evidence")}
       </nav>

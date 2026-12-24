@@ -5,7 +5,7 @@ import { fmtDate } from "./ui";
 export default function EvidenceStatus({ scopes }: { scopes: ScopeState[] }) {
   return (
     <>
-      <p className="mb-2 text-sm text-brand-muted">The scheduled task in your Claude app reads newly vetted evidence and adds drafts here. To start it at once, press Run now on the task in the app. New drafts replace earlier ones that nobody has edited.</p>
+      <p className="mb-2 text-sm text-brand-muted">The scheduled task in your Claude app reads newly vetted evidence and adds drafts here. New drafts replace earlier ones that nobody has edited.</p>
       <ul className="divide-y divide-gray-100">
         {scopes.map((s) => (
           <li key={s.countryId ?? "global"} className="py-2.5">

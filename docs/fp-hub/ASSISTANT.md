@@ -45,3 +45,10 @@ lost, do that first, then connect the new one.
 | Command the task runs | `scripts/fp-hub/assistant.mjs` |
 | Requests and status in the portal | `components/fp-hub/ClaudePanel.tsx` |
 | Tables | `FpInsightPlace`, `FpAssistantVisit` |
+
+## The Scheduled page
+
+*Scheduled* in the portal menu (administrators) shows both tasks: when they run,
+their last run and what is waiting. The times shown come from
+`lib/fp-hub/schedule.ts`; if a task's times change in the Claude app, change them
+there too. The hub can't start a task itself.

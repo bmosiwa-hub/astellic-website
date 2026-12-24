@@ -67,7 +67,7 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
       />
 
       <Panel title="Online search">
-        <p className="text-sm text-brand-muted">To search at any other time, open the Monday evidence search task in your Claude app and press Run now. What it finds appears below.</p>
+        <p className="text-sm text-brand-muted">What the Monday search finds appears below.{canDecide && <> To see the next run, or search sooner, open <Link href={`${FP_BASE_PATH}/scheduled`} className="text-brand-teal hover:underline">Scheduled</Link>.</>}</p>
         <div className="mt-3 text-xs text-brand-muted space-y-1">
           <p>{searched ? <>Last search: <strong className="text-brand-navy">{CAT.format(searched.seenAt)} Central Africa time</strong></> : "The task hasn't searched yet."}</p>
           {runs.length > 0 && (
