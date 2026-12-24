@@ -96,7 +96,6 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
               </Link>
               <p className="text-xs text-brand-muted">
                 {d.publisher ?? "Publisher not recorded"} · {d.fileKind === "WEB_LINK" ? "Web link" : d.fileKind}
-                {d.aiProcessingAllowed ? " · AI authorised" : ""}
               </p>
             </td>
             <td className="px-4 py-3 text-xs whitespace-nowrap">{d.country ? countryLabel(d.country) : "Global"}</td>

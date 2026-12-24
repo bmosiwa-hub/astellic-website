@@ -20,7 +20,6 @@ export interface FpActor {
   name: string;
   email: string;
   role: FpRoleName;
-  aiUseAllowed: boolean;
   scope: FpAccessScope;
 }
 
@@ -42,7 +41,6 @@ export async function getFpActor(): Promise<FpActor | null> {
       role: true,
       active: true,
       allCountries: true,
-      aiUseAllowed: true,
       countryAccess: { select: { countryId: true } },
       user: { select: { name: true, email: true, active: true } },
     },
@@ -54,7 +52,6 @@ export async function getFpActor(): Promise<FpActor | null> {
     name: m.user.name,
     email: m.user.email,
     role: m.role,
-    aiUseAllowed: m.aiUseAllowed,
     scope: { role: m.role, allCountries: m.allCountries, countryIds: m.countryAccess.map((a) => a.countryId) },
   };
 }

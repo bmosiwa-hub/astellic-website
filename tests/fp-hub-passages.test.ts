@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { checkSources, mayUseDoc, selectEntries, selectPassages, terms, type AskDoc, type AskEntry } from "@/lib/fp-hub/ask";
-import { aiAssistAllowed } from "@/lib/fp-hub/permissions";
+import { checkSources, norm, renderContext, selectPassages, terms, type EvidenceDoc } from "@/lib/fp-hub/passages";
 import { htmlToSegments } from "@/lib/fp-hub/web-text";
 
-const doc = (ref: string, over: Partial<AskDoc> = {}): AskDoc => ({
+const doc = (ref: string, over: Partial<EvidenceDoc> = {}): EvidenceDoc => ({
   id: `id-${ref}`,
   ref,
   title: ref,
@@ -11,22 +10,17 @@ const doc = (ref: string, over: Partial<AskDoc> = {}): AskDoc => ({
   year: null,
   country: "Malawi",
   confidential: false,
-  aiProcessingAllowed: false,
   segments: [{ locatorType: "PAGE", locator: "p. 1", text: "The FP budget for FY2019/20 was MK 1.2 billion, of which 80% was released." }],
   ...over,
 });
 
-describe("which documents may go to the AI service", () => {
-  it("allows public documents and authorised confidential ones only", () => {
-    expect(mayUseDoc({ confidential: false, aiProcessingAllowed: false })).toBe(true);
-    expect(mayUseDoc({ confidential: true, aiProcessingAllowed: true })).toBe(true);
-    expect(mayUseDoc({ confidential: true, aiProcessingAllowed: false })).toBe(false);
-  });
-
-  it("never sends passages from an unauthorised confidential document", () => {
+describe("confidential documents", () => {
+  it("never sends passages from a confidential document, whatever the budget", () => {
     const secret = doc("DOC-00009", { confidential: true, segments: [{ locatorType: "PAGE", locator: "p. 1", text: "Client figure 999" }] });
     const ps = selectPassages("client figure", [doc("DOC-00001"), secret]);
     expect(ps.map((p) => p.docRef)).toEqual(["DOC-00001"]);
+    expect(selectPassages("client figure", [secret], 1)).toEqual([]);
+    expect(renderContext(ps, [doc("DOC-00001"), secret])).not.toContain("DOC-00009");
   });
 });
 
@@ -47,11 +41,6 @@ describe("passage selection", () => {
     expect(ps.map((p) => p.locator)).toEqual(["p. 2"]);
   });
 
-  it("drops rejected and superseded entries", () => {
-    const e = (ref: string, status: string): AskEntry => ({ id: ref, ref, docRef: "DOC-00001", locator: "p. 1", summary: "s", quote: null, status, country: null });
-    expect(selectEntries("q", [e("EV-1", "APPROVED"), e("EV-2", "REJECTED"), e("EV-3", "SUPERSEDED"), e("EV-4", "PENDING_REVIEW")]).map((x) => x.ref)).toEqual(["EV-1", "EV-4"]);
-  });
-
   it("extracts search terms without stop words", () => {
     expect(terms("What is the FP budget for FY2019/20?")).toEqual(["fp", "budget", "fy2019/20"]);
   });
@@ -59,44 +48,33 @@ describe("passage selection", () => {
 
 describe("checking cited quotes", () => {
   const passages = [{ docRef: "DOC-00001", locator: "p. 1", text: "The FP budget for FY2019/20 was MK 1.2 billion, of which 80% was released." }];
-  const entries: AskEntry[] = [{ id: "e1", ref: "EV-00001", docRef: "DOC-00001", locator: "p. 1", summary: "FP budget FY2019/20", quote: "MK 1.2 billion", status: "PENDING_REVIEW", country: null }];
-  const ids = new Map([["DOC-00001", "d1"]]);
 
   it("verifies a quote found in the named passage", () => {
-    const [s] = checkSources([{ ref: "DOC-00001", locator: "p. 1", quote: "was MK 1.2 billion" }], passages, entries, ids);
-    expect(s).toMatchObject({ verified: true, problem: null, targetId: "d1", kind: "document" });
+    const [s] = checkSources([{ ref: "DOC-00001", locator: "p. 1", quote: "was MK 1.2 billion" }], passages);
+    expect(s).toMatchObject({ verified: true, problem: null });
   });
 
   it("flags a quote that is not in the text (e.g. an altered figure)", () => {
-    const [s] = checkSources([{ ref: "DOC-00001", locator: "p. 1", quote: "was MK 1.5 billion" }], passages, entries, ids);
+    const [s] = checkSources([{ ref: "DOC-00001", locator: "p. 1", quote: "was MK 1.5 billion" }], passages);
     expect(s.verified).toBe(false);
     expect(s.problem).toMatch(/not found/);
   });
 
   it("flags a document that was not provided", () => {
-    const [s] = checkSources([{ ref: "DOC-00077", locator: "p. 1", quote: "anything at all" }], passages, entries, ids);
-    expect(s).toMatchObject({ verified: false, kind: "unknown" });
+    const [s] = checkSources([{ ref: "DOC-00077", locator: "p. 1", quote: "anything at all" }], passages);
+    expect(s).toMatchObject({ verified: false });
   });
 
   it("corrects a wrong page when the quote is elsewhere in the same document", () => {
     const two = [...passages, { docRef: "DOC-00001", locator: "p. 2", text: "Releases were delayed." }];
-    const [s] = checkSources([{ ref: "DOC-00001", locator: "p. 1", quote: "Releases were delayed" }], two, entries, ids);
+    const [s] = checkSources([{ ref: "DOC-00001", locator: "p. 1", quote: "Releases were delayed" }], two);
     expect(s).toMatchObject({ verified: true, locator: "p. 2" });
-  });
-
-  it("checks evidence entries and carries their review status", () => {
-    const [s] = checkSources([{ ref: "ev-00001", locator: "p. 1", quote: "MK 1.2 billion" }], passages, entries, ids);
-    expect(s).toMatchObject({ ref: "EV-00001", verified: true, status: "PENDING_REVIEW", kind: "entry", targetId: "e1" });
   });
 });
 
-describe("AI permission for search and questions", () => {
-  it("needs the server switch, a suitable role and the member's AI permission", () => {
-    expect(aiAssistAllowed({ role: "ADMIN", aiUseAllowed: true }, false, "ask").ok).toBe(false);
-    expect(aiAssistAllowed({ role: "ADMIN", aiUseAllowed: false }, true, "ask").ok).toBe(false);
-    expect(aiAssistAllowed({ role: "READ_ONLY", aiUseAllowed: true }, true, "search").ok).toBe(false);
-    expect(aiAssistAllowed({ role: "READ_ONLY", aiUseAllowed: true }, true, "ask").ok).toBe(true);
-    expect(aiAssistAllowed({ role: "ANALYST", aiUseAllowed: true }, true, "search").ok).toBe(true);
+describe("text matching", () => {
+  it("ignores spacing and typographic differences", () => {
+    expect(norm("  A “B”  –  c ")).toBe('a "b" - c');
   });
 });
 

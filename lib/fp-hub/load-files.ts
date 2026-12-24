@@ -4,10 +4,10 @@
  * on every one. `save: false` only reports what would happen.
  */
 import { fpDb as prisma } from "@/lib/fp-hub/db";
-import { normUrl } from "./ai-research";
 import { fpAudit, type FpActor } from "./auth";
 import { LOADED_TOPIC } from "./constants";
 import { ingest, type DiscoveryTask } from "./discovery";
+import { normUrl } from "./found-sources";
 import { matchScope, parseImport, type EvidenceImport } from "./import-format";
 import { insightScopes, loadInsights, type InsightsPreview, type Scope } from "./insight-engine";
 import { canAccessCountry } from "./permissions";
@@ -85,10 +85,9 @@ async function loadEvidence(actor: FpActor, file: EvidenceImport, scopes: Scope[
       const mine = good.filter((g) => g.scope === scope).map((g) => g.s);
       const r = await ingest(run.id, tasks[i], {
         report: {
-          overview: "",
           sources: mine.map((s) => ({ url: s.url, title: s.title, publisher: s.publisher ?? "", year: String(s.year ?? ""), doc_type: s.docType, relevance: `${unclear.has(s.url) ? `${UNCLEAR} ` : ""}${s.summary ?? ""}`.trim(), key_points: s.keyPoints ?? [] })),
         },
-        seenUrls: mine.map((s) => s.url),
+        links: mine.map((s) => s.url),
       });
       tasks[i] = { ...tasks[i], status: "DONE", ...r };
       added += r.added;

@@ -2,8 +2,7 @@
 
 Claude's scheduled task (ASSISTANT.md) normally does this without files. By hand:
 
-Searching and analysis can be done in the Claude app instead of through the
-paid API. The result is a `.json` file (UTF-8, up to 2 MB) that an administrator
+Searching and analysis are done in the Claude app. The result is a `.json` file (UTF-8, up to 2 MB) that an administrator
 loads at `/fp_financing_hub/portal/load`. The page shows what would be added
 before anything is saved. Unknown fields are ignored.
 
@@ -32,7 +31,7 @@ before anything is saved. Unknown fields are ignored.
 - `publisher`, `year`, `summary` and `keyPoints` (up to 4) may be left out.
   Leave out what isn't known; never guess.
 - Only list links that were actually opened or returned by a search. The search
-  topics and rules are in `lib/fp-hub/discovery.ts`.
+  topics are in `lib/fp-hub/discovery.ts`.
 - The hub opens every link: dead ones are left out, ones it can't open are
   marked. Links already in the hub, waiting or rejected are left out.
 - Sources arrive under *Vet evidence*, unvetted.
@@ -44,8 +43,8 @@ Single findings and gaps, shown on the *Evidence summaries* page. The file's
 
 Download the country's evidence file from the same page. It contains the vetted
 passages, the analysis rules and the exact format, including the `country` and
-`preparedAt` values to copy. Loaded summaries pass the same checks as the hub's
-own analysis (`lib/fp-hub/insights.ts`): quotes word for word, numbers and charts
+`preparedAt` values to copy. Loaded summaries are checked
+(`lib/fp-hub/insights.ts`): quotes word for word, numbers and charts
 confirmed. They replace the country's waiting drafts and stay drafts until an
 administrator publishes them. A file is refused if the country has been analysed
 since its evidence file was made. Documents vetted after that still count as

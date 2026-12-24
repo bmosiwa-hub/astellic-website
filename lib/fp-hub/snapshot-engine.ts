@@ -9,10 +9,9 @@
  */
 import * as z from "zod/v4";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
-import { AiRunError } from "./ai-extract";
-import { renderContext } from "./ask";
 import { ImportError, SnapshotOut, type SnapshotImport } from "./import-format";
 import { VETTED_WHERE, insightScopes, pickPassages, vettedDocs } from "./insight-engine";
+import { renderContext } from "./passages";
 import { withRef } from "./refs";
 import { SNAPSHOT_LEVELS, checkSnapshot, snapshotDocRefs, snapshotPlace, type RawSnapshot, type SnapshotPlace } from "./snapshot";
 
@@ -49,7 +48,7 @@ export async function snapshotPack(place: Place): Promise<{ text: string; docs: 
   const preparedAt = new Date().toISOString();
   const docs = await vettedDocs(place.countryIds, onlyNaming(place));
   const passages = pickPassages(docs);
-  if (!passages.length) throw new AiRunError("There is no vetted evidence with readable text for this place yet.");
+  if (!passages.length) throw new ImportError("There is no vetted evidence with readable text for this place yet.");
   const head = { fpHub: "snapshot", level: place.level, area: place.area, countries: place.countries, preparedAt };
   const text = `FP FINANCING HUB: VETTED EVIDENCE FOR AN INSIGHT (FINANCING SNAPSHOT)
 Place: ${place.area}
@@ -66,7 +65,7 @@ INSTRUCTIONS
 ${INSTRUCTIONS}
 
 EVIDENCE
-${renderContext(passages, docs, [])}
+${renderContext(passages, docs)}
 `;
   return { text, docs: new Set(passages.map((p) => p.docRef)).size };
 }

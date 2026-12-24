@@ -9,7 +9,7 @@
  *  - A chart is kept only when every bar's value appears in its own confirmed
  *    quote, and there are at least two bars.
  */
-import { checkSources, type AnswerSource, type Passage } from "./ask";
+import { checkSources, type AnswerSource, type Passage } from "./passages";
 import { INSIGHT_THEMES } from "./constants";
 
 export interface RawInsight {
@@ -65,7 +65,7 @@ export function unsupportedNumbers(text: string, quotes: string[]): string[] {
 
 export function checkInsights(raw: RawInsight[], passages: Passage[], publishedRefs: string[]): { insights: CleanInsight[]; dropped: number } {
   const verify = (sources: AnswerSource[]): { ok: InsightSource[]; bad: number } => {
-    const checked = checkSources(sources, passages, [], new Map());
+    const checked = checkSources(sources, passages);
     const ok = checked.filter((s) => s.verified).map((s) => ({ ref: s.ref, locator: s.locator, quote: s.quote.trim() }));
     return { ok, bad: checked.length - ok.length };
   };

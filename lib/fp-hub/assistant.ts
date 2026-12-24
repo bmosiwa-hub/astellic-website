@@ -7,7 +7,6 @@
  * delete decided work, and confidential documents are never in what it reads.
  */
 import { fpDb as prisma } from "@/lib/fp-hub/db";
-import { AiRunError } from "./ai-extract";
 import { fpAudit, type FpActor } from "./auth";
 import { DOC_TYPE_LABELS } from "./constants";
 import { buildTasks, knownUrls, namedCountries } from "./discovery";
@@ -24,7 +23,6 @@ const CLAUDE: FpActor = {
   name: "Claude (scheduled task)",
   email: "",
   role: "ANALYST",
-  aiUseAllowed: false,
   scope: { role: "ANALYST", allCountries: true, countryIds: [] },
 };
 
@@ -190,5 +188,3 @@ Rules:
 ${[...countries.map((c) => block(c.id, c.name)), block(null, "Global")].join("\n\n")}
 `;
 }
-
-export { AiRunError, ImportError };

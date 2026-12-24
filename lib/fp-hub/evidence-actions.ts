@@ -106,14 +106,6 @@ function readMeta(f: FormData): DocMeta | string {
   };
 }
 
-function readAiConsent(f: FormData, actor: FpActor): { aiProcessingAllowed: boolean; aiConsentNote: string | null } | string | null {
-  if (!can(actor.role, "ai.authorise")) return null; // field ignored for others
-  const allowed = f.get("aiProcessingAllowed") === "on";
-  const note = opt(f, "aiConsentNote", 1000);
-  if (allowed && !note) return "Record how the client authorised AI processing (who, when, reference).";
-  return { aiProcessingAllowed: allowed, aiConsentNote: note };
-}
-
 export async function createDocument(_prev: FormState, f: FormData): Promise<FormState> {
   let actor: FpActor;
   const meta = readMeta(f);
@@ -124,8 +116,6 @@ export async function createDocument(_prev: FormState, f: FormData): Promise<For
     return { error: (e as Error).message };
   }
   if (meta.countryId && !(await prisma.fpCountry.findUnique({ where: { id: meta.countryId } }))) return { error: "Choose a valid country." };
-  const consent = readAiConsent(f, actor);
-  if (typeof consent === "string") return { error: consent };
 
   const fileUrl = str(f, "fileUrl", 2000);
   const fileName = str(f, "fileName", 300);
@@ -178,7 +168,6 @@ export async function createDocument(_prev: FormState, f: FormData): Promise<For
           fileKind: fileKind as never,
           ...(fileData as object),
           ...text,
-          ...(consent ?? {}),
           uploadedById: actor.memberId,
         },
       }),
@@ -187,7 +176,7 @@ export async function createDocument(_prev: FormState, f: FormData): Promise<For
     action: "CREATE",
     entityType: "FpSourceDocument",
     entityId: doc.id,
-    newValue: { ref: doc.ref, title: doc.title, countryId: doc.countryId, sha256: doc.sha256, fileName: doc.fileName, aiProcessingAllowed: doc.aiProcessingAllowed },
+    newValue: { ref: doc.ref, title: doc.title, countryId: doc.countryId, sha256: doc.sha256, fileName: doc.fileName },
   });
   revalidatePath(FP_BASE_PATH, "layout");
   redirect(`${FP_BASE_PATH}/documents/${doc.id}?ok=${enc(`${doc.ref} added to the library.`)}`);
@@ -207,15 +196,13 @@ export async function updateDocument(_prev: FormState, f: FormData): Promise<For
     return { error: (e as Error).message };
   }
   if (!before.storagePath && !meta.sourceUrl) return { error: "A document without a file needs its web link." };
-  const consent = readAiConsent(f, actor);
-  if (typeof consent === "string") return { error: consent };
   if (meta.countryId !== before.countryId) {
     const n = await prisma.fpEvidenceExtract.count({ where: { documentId: id } });
     if (n > 0) return { error: `This document has ${n} evidence entr${n === 1 ? "y" : "ies"}; its country can't be changed.` };
   }
   const after = await prisma.fpSourceDocument.update({
     where: { id },
-    data: { ...meta, docType: meta.docType as never, ...(consent ?? {}) },
+    data: { ...meta, docType: meta.docType as never },
   });
   await fpAudit(actor, {
     action: "UPDATE",
@@ -223,7 +210,6 @@ export async function updateDocument(_prev: FormState, f: FormData): Promise<For
     entityId: id,
     previousValue: { ...before, extractedText: undefined },
     newValue: { ...after, extractedText: undefined },
-    detail: consent && consent.aiProcessingAllowed !== before.aiProcessingAllowed ? `AI processing ${consent.aiProcessingAllowed ? "authorised" : "withdrawn"}` : undefined,
   });
   revalidatePath(`${FP_BASE_PATH}/documents/${id}`);
   redirect(`${FP_BASE_PATH}/documents/${id}?ok=${enc("Details saved.")}`);

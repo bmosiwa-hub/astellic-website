@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import DocumentForm from "@/components/fp-hub/DocumentForm";
-import AiExtractPanel from "@/components/fp-hub/AiExtractPanel";
 import ExtractForm from "@/components/fp-hub/ExtractForm";
 import { Flash, Notice, PageHeader, Panel, Pill, btnDanger, btnSecondary, fmtDate, inputCls } from "@/components/fp-hub/ui";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
@@ -10,11 +9,9 @@ import { DOC_TYPE_LABELS, EXTRACT_KIND_LABELS, FP_BASE_PATH, FP_PUBLIC_PATH, STA
 import { removeDocument, rereadText } from "@/lib/fp-hub/evidence-actions";
 import { vetDocumentForm } from "@/lib/fp-hub/discovery-actions";
 import { effectiveValue, pubDate, valueLine } from "@/lib/fp-hub/evidence-queries";
-import { batchLabel, planBatches } from "@/lib/fp-hub/ai-check";
-import { fpAiConfigured } from "@/lib/fp-hub/ai-extract";
 import { deserialize } from "@/lib/fp-hub/extract";
 import { formatSize } from "@/lib/fp-hub/files";
-import { aiAllowed, can } from "@/lib/fp-hub/permissions";
+import { can } from "@/lib/fp-hub/permissions";
 import { countryLabel, visibleCountries } from "@/lib/fp-hub/queries";
 import { fpUploadPrefix } from "@/lib/fp-hub/storage";
 
@@ -62,8 +59,6 @@ export default async function DocumentPage({
     return `?${u.toString()}`;
   };
   const canEdit = can(actor.role, "data.edit");
-  const aiGate = aiAllowed(actor, doc, fpAiConfigured());
-  const batches = planBatches(all).map(batchLabel);
 
   return (
     <div className="space-y-6 max-w-6xl">
@@ -104,7 +99,6 @@ export default async function DocumentPage({
               ["SHA-256", doc.sha256 ? `${doc.sha256.slice(0, 16)}…` : null],
               ["Added", `${fmtDate(doc.createdAt)} by ${doc.uploadedBy.user.name}`],
               ["Confidential", doc.confidential ? "Yes" : "No"],
-              ["AI processing", doc.aiProcessingAllowed ? `Authorised: ${doc.aiConsentNote ?? ""}` : "Not authorised"],
               ["Notes", doc.notes],
             ].map(([k, v]) => (
               <div key={k as string}>
@@ -120,7 +114,6 @@ export default async function DocumentPage({
                 <DocumentForm
                   countries={countries.map((c) => ({ id: c.id, label: countryLabel(c) }))}
                   uploadPrefix={fpUploadPrefix()}
-                  canAuthoriseAi={can(actor.role, "ai.authorise")}
                   initial={{
                     id: doc.id,
                     countryId: doc.countryId,
@@ -134,8 +127,6 @@ export default async function DocumentPage({
                     sourceUrl: doc.sourceUrl,
                     notes: doc.notes,
                     confidential: doc.confidential,
-                    aiProcessingAllowed: doc.aiProcessingAllowed,
-                    aiConsentNote: doc.aiConsentNote,
                   }}
                 />
               </div>
@@ -269,16 +260,6 @@ export default async function DocumentPage({
           </ul>
         )}
       </Panel>
-
-      {can(actor.role, "evidence.extract") && all.length > 0 && (
-        <Panel title="AI-assisted extraction">
-          {aiGate.ok ? (
-            <AiExtractPanel documentId={doc.id} batches={batches} reviewHref={`${FP_BASE_PATH}/review?origin=AI_EXTRACTED&doc=${doc.id}`} />
-          ) : (
-            <p className="text-sm text-brand-muted">Not available for this document: {aiGate.reason}</p>
-          )}
-        </Panel>
-      )}
 
       {canEdit && (
         <Panel title="Record evidence from this document">

@@ -9,7 +9,6 @@ export type FpRoleName = "ADMIN" | "ANALYST" | "REVIEWER" | "READ_ONLY";
 export type FpCapability =
   | "workspace.view"
   | "evidence.upload"
-  | "evidence.extract" // run AI extraction (also needs per-document AI consent)
   | "data.edit" // create / edit draft records, narratives, assessments, stakeholders
   | "data.review" // approve / amend / reject extracts and financing records
   | "evidence.vet" // decide which evidence is analysed, and publish insights
@@ -18,17 +17,15 @@ export type FpCapability =
   | "country.manage" // create, rename, confirm, archive country workspaces
   | "reference.manage" // sources, agents, mechanisms, criteria, indicators
   | "members.manage"
-  | "ai.authorise" // record the client's authorisation to send a document to external AI
   | "audit.view";
 
 const GRANTS: Record<FpRoleName, FpCapability[]> = {
   READ_ONLY: ["workspace.view"],
-  ANALYST: ["workspace.view", "evidence.upload", "evidence.extract", "data.edit", "report.generate", "report.export"],
+  ANALYST: ["workspace.view", "evidence.upload", "data.edit", "report.generate", "report.export"],
   REVIEWER: ["workspace.view", "evidence.upload", "data.edit", "data.review", "report.generate", "report.export", "audit.view"],
   ADMIN: [
     "workspace.view",
     "evidence.upload",
-    "evidence.extract",
     "data.edit",
     "data.review",
     "evidence.vet",
@@ -37,7 +34,6 @@ const GRANTS: Record<FpRoleName, FpCapability[]> = {
     "country.manage",
     "reference.manage",
     "members.manage",
-    "ai.authorise",
     "audit.view",
   ],
 };
@@ -67,38 +63,6 @@ export function canAccessCountry(scope: FpAccessScope | null, countryId: string 
 /** Prisma `where` fragment restricting rows to the member's countries. */
 export function countryFilter(scope: FpAccessScope): { countryId?: { in: string[] } } {
   return scope.allCountries ? {} : { countryId: { in: scope.countryIds } };
-}
-
-/** AI may only process a document when the member is allowed AND the client authorised it. */
-export function aiAllowed(
-  member: { role: FpRoleName; aiUseAllowed: boolean },
-  doc: { aiProcessingAllowed: boolean; confidential: boolean },
-  serverConfigured: boolean,
-): { ok: true } | { ok: false; reason: string } {
-  if (!serverConfigured) return { ok: false, reason: "AI extraction is not configured on the server (FP_HUB_AI_ENABLED / ANTHROPIC_API_KEY)." };
-  if (!can(member.role, "evidence.extract")) return { ok: false, reason: "Your role cannot run AI extraction." };
-  if (!member.aiUseAllowed) return { ok: false, reason: "An administrator has not enabled AI use for your account." };
-  if (!doc.aiProcessingAllowed)
-    return { ok: false, reason: "This document is not marked as authorised for external AI processing. Record the client's authorisation first." };
-  return { ok: true };
-}
-
-/**
- * Online search and questions use the external AI service without a specific
- * document: online search sends only the typed request; questions send only
- * documents that mayUseDoc allows. Both need the server switch and an
- * administrator's per-member AI permission.
- */
-export function aiAssistAllowed(
-  member: { role: FpRoleName; aiUseAllowed: boolean },
-  serverConfigured: boolean,
-  use: "search" | "ask",
-): { ok: true } | { ok: false; reason: string } {
-  if (!serverConfigured) return { ok: false, reason: "AI features are switched off on the server (FP_HUB_AI_ENABLED / ANTHROPIC_API_KEY)." };
-  if (use === "search" && !can(member.role, "evidence.upload")) return { ok: false, reason: "Your role cannot add evidence, so it cannot search online for it." };
-  if (!can(member.role, "workspace.view")) return { ok: false, reason: "Your role cannot view the evidence library." };
-  if (!member.aiUseAllowed) return { ok: false, reason: "An administrator has not enabled AI for your account (Administration → Members → May use AI)." };
-  return { ok: true };
 }
 
 // ── Review state machine ──────────────────────────────────────────────────────

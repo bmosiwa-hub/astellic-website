@@ -20,14 +20,6 @@
     {
       "path": "/api/cron/monthly-payables",
       "schedule": "0 8 27 * *"
-    },
-    {
-      "path": "/api/fp-hub/discovery/weekly",
-      "schedule": "0 6 * * 1"
-    },
-    {
-      "path": "/api/fp-hub/discovery/collect",
-      "schedule": "0 8 * * *"
     }
   ]
 }

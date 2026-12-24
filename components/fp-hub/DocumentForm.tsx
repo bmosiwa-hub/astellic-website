@@ -21,8 +21,6 @@ export interface DocInitial {
   sourceUrl: string | null;
   notes: string | null;
   confidential: boolean;
-  aiProcessingAllowed: boolean;
-  aiConsentNote: string | null;
 }
 
 function F({ label, hint, children, wide }: { label: string; hint?: string; children: React.ReactNode; wide?: boolean }) {
@@ -38,13 +36,11 @@ function F({ label, hint, children, wide }: { label: string; hint?: string; chil
 export default function DocumentForm({
   countries,
   uploadPrefix,
-  canAuthoriseAi,
   initial,
   defaultCountryId,
 }: {
   countries: { id: string; label: string }[];
   uploadPrefix: string;
-  canAuthoriseAi: boolean;
   initial?: DocInitial;
   defaultCountryId?: string;
 }) {
@@ -122,27 +118,8 @@ export default function DocumentForm({
       <div className="rounded border border-gray-200 bg-gray-50 px-4 py-3 space-y-2">
         <label className="flex items-center gap-2 text-sm">
           <input type="hidden" name="confidential" value="off" />
-          <input type="checkbox" name="confidential" value="on" defaultChecked={v ? v.confidential : true} /> Confidential (client or partner material)
+          <input type="checkbox" name="confidential" value="on" defaultChecked={v ? v.confidential : true} /> Confidential (client or partner material). Never sent to Claude or used for summaries and insights.
         </label>
-        {canAuthoriseAi ? (
-          <>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="aiProcessingAllowed" defaultChecked={v?.aiProcessingAllowed} /> The client has authorised sending this document to the external AI
-              service
-            </label>
-            <input
-              name="aiConsentNote"
-              maxLength={1000}
-              defaultValue={v?.aiConsentNote ?? ""}
-              placeholder="Record of authorisation: who, when, reference (required if ticked)"
-              className={input}
-            />
-          </>
-        ) : (
-          <p className="text-xs text-brand-muted">
-            AI processing: {v?.aiProcessingAllowed ? "authorised by an administrator" : "not authorised"}. Only administrators can record the client&rsquo;s authorisation.
-          </p>
-        )}
       </div>
 
       {state.error && (

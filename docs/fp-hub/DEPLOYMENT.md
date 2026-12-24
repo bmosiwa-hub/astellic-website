@@ -59,12 +59,8 @@ Until `FP_HUB_BLOB_TOKEN` is set, production refuses uploads (deliberately,
 so confidential files never land in the shared store). Web-link documents
 and everything else still work.
 
-AI features (Search online, Ask the evidence, AI extraction) are off until
-you add `FP_HUB_AI_ENABLED` = `true` (Production and Preview) and, in the
-hub, tick *May use AI* for each member under Administration → Members. Online
-search sends only the typed request; questions send only public documents and
-confidential ones whose client authorisation is recorded; extraction needs
-that authorisation per document.
+The hub uses no paid AI service. Claude's scheduled task is connected
+separately: see ASSISTANT.md.
 
 ### 3. Set up the hub database (once)
 
@@ -147,17 +143,12 @@ without a connection string set updates the **local** database only.)
 It applies additions only: if anything would be dropped or renamed it stops
 and changes nothing.
 
-## Weekly search and analysis: settings
+## Settings
 
-- The Anthropic API account needs credit (platform.claude.com → Billing).
-  Without it, searches and analyses fail and say so.
-- `CRON_SECRET` (Production): any long random value. Vercel sends it with
-  scheduled jobs; without it the weekly search refuses to run.
-- `FP_HUB_AI_ENABLED=true` (Production, and Preview to use the Deep search
-  button there). Scheduled jobs run only on the production deployment.
-- Your account needs *May use AI* (Administration → Members) for the button.
+- `FP_HUB_ASSISTANT_KEY_SHA256` (Production): set by `fp-hub:connect-claude`.
 - `FP_HUB_INDEXING=true` only when the public hub should appear in search
   engines.
+- `FP_HUB_AI_ENABLED` and `FP_HUB_AI_MODEL` are no longer read and can be deleted.
 
 ## Fixed while preparing
 

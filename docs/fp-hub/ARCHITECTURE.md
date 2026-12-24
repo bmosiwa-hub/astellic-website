@@ -15,7 +15,7 @@ served by this Next.js app, which already runs Astelfin and HP-Hub on:
 | Database | Supabase Postgres | Neon Postgres via Prisma 7 |
 | Auth | Supabase Auth | NextAuth v5 (credentials, lockout, TOTP 2FA) |
 | File storage | Supabase Storage | Vercel Blob, **private** store |
-| AI | Claude API | `@anthropic-ai/sdk`, server-side only |
+| AI | Claude API | The owner's Claude app (ASSISTANT.md); no API |
 | Charts | Recharts | Recharts (installed) |
 | Hosting | Vercel | Vercel project `astellic-website` |
 
@@ -56,12 +56,11 @@ app/fp_financing_hub/portal/     portal pages (all behind sign-in); paths below 
   admin/                         countries, members, reference data, audit
 lib/fp-hub/
   calculations.ts   ✅ formulas, comparability, denominators (pure, tested)
-  permissions.ts    ✅ roles, country scoping, AI gate, review state machine (pure, tested)
+  permissions.ts    ✅ roles, country scoping, review state machine (pure, tested)
   roadmap.ts        ✅ maturity profile, "not evidenced", opt-in weighting (pure, tested)
   constants.ts      ✅ sections, framework, criteria, maturity scale
   auth.ts           ⏳ requireFp(capability, countryId)
   extract.ts        ⏳ text extraction (PDF/DOCX/XLSX/CSV/PPTX) with page/sheet/row markers
-  ai-extract.ts     ⏳ Claude extraction → FpEvidenceExtract (PENDING_REVIEW only)
   report/*.ts       ⏳ report assembly, citation numbering, DOCX + PDF writers
 prisma/migrations/20261218000000_fp_financing_hub   ✅ additive migration
 tests/fp-hub.test.ts                                 ✅ 32 tests
@@ -123,10 +122,8 @@ New:
 ```
 FP_HUB_DATABASE_URL=      # the hub's OWN Postgres database (required; never the website's)
 FP_HUB_BLOB_TOKEN=        # dedicated PRIVATE Vercel Blob store (required in production)
-FP_HUB_AI_ENABLED=false   # master switch; AI calls are refused while false
-FP_HUB_AI_MODEL=          # Claude model id for extraction
+FP_HUB_ASSISTANT_KEY_SHA256=  # fingerprint of the key Claude's scheduled task uses (ASSISTANT.md)
 FP_HUB_INDEXING=          # "true" lets search engines index the public hub (off until launch)
-CRON_SECRET=              # Vercel sends it with scheduled jobs; the weekly search refuses requests without it
 ```
 
 **Storage must be a private Blob store.** The hub always stores with
@@ -229,61 +226,20 @@ Vercel preview deployment.
   database lock, versioning and supersession, and indicator values all checked
   against hand calculations.
 
-### AI extraction (stage 4)
+### No paid AI service
 
-Runs only when **all** hold, checked on every request: `FP_HUB_AI_ENABLED=true`
-and `ANTHROPIC_API_KEY` on the server; the member's role may extract and an
-administrator ticked *May run AI extraction* for them; an administrator recorded
-the client's authorisation on the document (with a note of how it was given).
+The hub makes no calls to a paid AI service. Searching, summaries and insights
+are done in the owner's Claude app on their Claude plan (ASSISTANT.md, IMPORT.md).
+In-hub deep search, online search, *Ask the evidence* and AI extraction were
+removed on 25 Dec 2026; they are in git history before that date. Database
+columns they used (AI permission, client authorisation, batch ids) remain, unused.
+Entries that AI extraction suggested earlier keep their label.
 
-- Only the document's extracted text is sent, one batch (≤ 20,000 characters,
-  whole pages/sheets/slides) per request; never the file or other hub data.
-- Model: `FP_HUB_AI_MODEL` or `claude-opus-5-5`, effort high, structured output.
-  Refusal fallback is on (`fallbacks: "default"`): if the model declines, the
-  API retries on another Claude model in the same request.
-- `lib/fp-hub/ai-check.ts` discards suggestions whose quote is not found word
-  for word in the cited part, and clears amounts not in the quote, scales or
-  currencies not stated in that part, and row references that don't exist.
-- Results are saved as *Pending review* (origin AI, model recorded), with
-  duplicates skipped. Each run is audited with counts and token usage.
-- Live test (18 Dec 2026, synthetic text): 5 suggestions, all with correct
-  locations; an unstated currency stayed empty; a re-run added nothing.
-
-### Search online, Ask the evidence, reading links
-
-Three spaces in the menu: **Add document or link** (upload a file or paste a
-link), **Search online** and **Ask the evidence**.
-
-- **Reading links.** A pasted link (web page or online PDF) has its text read
-  when the document is added, and again with *Read text from link*
-  (`lib/fp-hub/web-text.ts`). Only public addresses are fetched (no private or
-  local networks; redirects re-checked), at most 25 MB in 25 s. Web pages are
-  stored as *Section 1, 2…*, PDFs as pages. No AI is involved.
-- **Search online** (`/search`, `app/api/fp-hub/web-search`): sends only the
-  typed request and the country name to the AI service, which uses Anthropic's
-  web search tool (`web_search_20260318`, direct calls, at most 8 searches)
-  and reports sources through a strict `report_sources` tool. A reported
-  source is kept only if its URL was among the actual search results, so links
-  can't be invented. Nothing is added to the library until someone clicks
-  *Add to library*; that creates a public web-link document (title, publisher
-  and year from the results, flagged for checking) and reads its text.
-- **Ask the evidence** (`/ask`, `app/api/fp-hub/ask`, `lib/fp-hub/ask.ts`):
-  sends passages from documents that may go to the AI service (public, or
-  confidential with recorded client authorisation; others are named as
-  withheld) plus evidence entries with their review status. Up to 150,000
-  characters: everything if it fits, otherwise the best-matching passages. The
-  answer is structured output where every paragraph lists sources with exact
-  quotes; each quote is checked against the passage or entry (a wrong page is
-  corrected, a missing quote is shown as *Not verified*). Answers aren't saved
-  and never become data.
-- Both need `FP_HUB_AI_ENABLED=true`, `ANTHROPIC_API_KEY`, and the member's
-  AI permission (Administration → Members, *May use AI*). Online search also needs a
-  role that can add evidence. Every search and question is audited (text,
-  documents sent, token use).
-- Live test (19 Dec 2026, local): a Malawi search ran 8 web searches and
-  returned 15 sources (UNICEF budget briefs, ActionAid, Track20); adding the
-  UNICEF 2024/25 brief read all 12 pages. A question on budget trends and
-  releases used 6 documents and 38 entries; all quotes verified.
+**Reading links.** A pasted link (web page or online PDF) has its text read when
+the document is added, and again with *Read text from link*
+(`lib/fp-hub/web-text.ts`). Only public addresses are fetched (no private or
+local networks; redirects re-checked), at most 25 MB in 25 s. Web pages are
+stored as *Section 1, 2…*, PDFs as pages.
 
 ### Vetting, analysis and insights
 
@@ -296,11 +252,9 @@ analyses → an administrator publishes → the public hub**.
   as a public source. Confidential documents can't be vetted for insights. A
   document's page has *Approve for / Withdraw from analysis*.
 - **Analysis** (`lib/fp-hub/insight-engine.ts`). Only vetted, non-confidential
-  documents with readable text are sent to the AI service. Each named country is
-  analysed from its own documents plus the parts of global ones that name it;
-  "Global" uses global documents. *Insights → Analyse now* runs live (1 to 4
-  minutes); the daily job sends newly vetted evidence as a background batch and
-  collects finished ones.
+  documents with readable text are used. Each named country is analysed from its
+  own documents plus the parts of global ones that name it; "Global" uses global
+  documents. Claude's scheduled task does the analysis.
 - **Checks** (`lib/fp-hub/insights.ts`). A finding needs at least one quote found
   word for word at its stated location, or it is discarded. Numbers that are in
   none of the insight's quotes raise a warning. A chart is removed unless every
@@ -313,10 +267,6 @@ analyses → an administrator publishes → the public hub**.
 - **Public rule.** An insight is public only while it is published and every
   document it cites is still vetted. Withdrawing a document hides its insights
   at once.
-- **Cost.** One analysis sends up to about 300,000 characters (roughly 75,000
-  tokens), so well under US$1 at Opus 5.5 prices; the daily job costs nothing
-  when nothing new has been vetted. When the Anthropic account has no credit,
-  searches and analyses fail with a message saying so.
 
 ### Summaries and insights
 
@@ -327,7 +277,7 @@ analyses → an administrator publishes → the public hub**.
   The hub's home page lists them; each has its own printable page at
   `/fp_financing_hub/insights/SNP-…`.
 - Insights are written in the Claude app from a downloaded evidence file and
-  loaded on *Load files* (`IMPORT.md`). There is no paid-API version.
+  loaded on *Load files* (`IMPORT.md`), or by the scheduled task.
 - Code: `snapshot.ts` (checks, pure), `snapshot-engine.ts` (evidence file,
   loading), `snapshot-actions.ts` (publish, edit, reject), `SnapshotView.tsx`
   (the page). Values and quotes can't be edited, only removed. An insight is
@@ -340,26 +290,14 @@ See ASSISTANT.md.
 
 ### Automatic discovery and public sources
 
-- **Weekly search.** Vercel runs `/api/fp-hub/discovery/weekly` every Monday at
-  06:00 UTC (08:00 Central Africa time). It sends one targeted deep search per
-  topic to the AI service as a background batch (Message Batches, half price, no
-  time limit): five topics for each country with a confirmed name (budgets and
-  spending; FP2030 commitments and costed plans; commodity financing; health
-  financing and donor funding; studies and civil society analysis) and three
-  global ones. Each search may run up to 12 web searches, prefers the last 24
-  months, and is given the links already known so it looks for new ones. A run
-  is skipped if one started in the last 6 days. `lib/fp-hub/discovery.ts`.
-- **Collecting.** `/api/fp-hub/discovery/collect` (daily 08:00 UTC) and opening
-  *Vet evidence* both add finished batches to the vetting list. A batch still
-  unfinished after two days is marked failed.
-- **Deep search button.** *Vet evidence → Run deep search now* runs the same
-  searches immediately, one per request from the browser (progress shown; can be
-  stopped and continued). Needs *May use AI* and `FP_HUB_AI_ENABLED`.
-- **Checks.** Only links that appeared in the actual web search results are kept
-  (the same check as *Search online*). Links already in the library or ever
-  suggested (pending, accepted or rejected) are skipped, so a rejected document
-  is never suggested again. Titles, years and key points come from search
-  results and are labelled as such.
+- **Weekly search.** Claude's scheduled task searches on Mondays: five topics for
+  each country with a confirmed name (budgets and spending; FP2030 commitments and
+  costed plans; commodity financing; health financing and donor funding; studies
+  and civil society analysis) and three global ones. It gets the links already
+  known (`searchBrief` in `lib/fp-hub/assistant.ts`).
+- **Checks.** The hub opens every link and leaves out dead ones. Links already in
+  the library or ever suggested are skipped, so a rejected document is never
+  suggested again.
 - **Accepting** creates a vetted web-link document (`publicListed`, not
   confidential), reads its text, and keeps its cover. Pages that block automated
   reading are accepted without text and can't be analysed until a copy is
@@ -373,9 +311,6 @@ See ASSISTANT.md.
   quote; pending, rejected and superseded entries never appear. Kept out of
   search engines until `FP_HUB_INDEXING=true`. Old portal addresses redirect to
   `/fp_financing_hub/portal/...`.
-- **Cost.** A weekly run is 8 searches with one country (13 with two), roughly
-  US$2–5 at batch prices; each deep search from the button costs about twice as
-  much per search.
 
 ### Evidence library rules
 

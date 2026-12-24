@@ -2,7 +2,6 @@ import DocumentForm from "@/components/fp-hub/DocumentForm";
 import { Notice, PageHeader, Panel } from "@/components/fp-hub/ui";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH } from "@/lib/fp-hub/constants";
-import { can } from "@/lib/fp-hub/permissions";
 import { countryLabel, visibleCountries } from "@/lib/fp-hub/queries";
 import { fpBlobToken, fpUploadPrefix } from "@/lib/fp-hub/storage";
 
@@ -23,7 +22,6 @@ export default async function NewDocumentPage({ searchParams }: { searchParams: 
         <DocumentForm
           countries={countries.map((c) => ({ id: c.id, label: countryLabel(c) }))}
           uploadPrefix={fpUploadPrefix()}
-          canAuthoriseAi={can(actor.role, "ai.authorise")}
           defaultCountryId={sp.country}
         />
       </Panel>

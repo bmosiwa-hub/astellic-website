@@ -9,7 +9,7 @@
  *  - A section or point for decision with no confirmed source is removed.
  *  - Any other number that no quote contains is flagged for the administrator.
  */
-import { checkSources, type AnswerSource, type Passage } from "./ask";
+import { checkSources, type AnswerSource, type Passage } from "./passages";
 import { numbersIn, unsupportedNumbers, type InsightChart, type InsightSource, type RawInsight } from "./insights";
 
 /** From the widest view to the narrowest, the order used on the public hub. */
@@ -132,7 +132,7 @@ export interface CheckedSnapshot {
 export function checkSnapshot(raw: RawSnapshot, passages: Passage[], countries: string[], docCountry: Map<string, string | null>): CheckedSnapshot | null {
   const removed = { quotes: 0, figures: 0, sections: 0, charts: 0, cells: 0, considerations: 0 };
   const verify = (sources: AnswerSource[]): Source[] => {
-    const checked = checkSources(sources, passages, [], new Map());
+    const checked = checkSources(sources, passages);
     const ok = checked.filter((s) => s.verified);
     return ok.map((s) => ({ ref: s.ref, locator: s.locator, quote: s.quote.trim() }));
   };

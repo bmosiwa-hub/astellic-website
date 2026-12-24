@@ -147,21 +147,20 @@ export async function updateMember(formData: FormData): Promise<void> {
   const role = str(formData, "role", 20);
   const active = formData.get("active") === "on";
   const allCountries = formData.get("allCountries") === "on";
-  const aiUseAllowed = formData.get("aiUseAllowed") === "on";
   const countryIds = formData.getAll("countryIds").map(String);
   const before = await prisma.fpMember.findUnique({ where: { id }, include: { countryAccess: true } });
   if (!before) go("/admin/members", "");
   if (!isFpRole(role)) go("/admin/members", `err=${enc("Choose a role.")}`);
   if (id === actor.memberId && (role !== "ADMIN" || !active)) go("/admin/members", `err=${enc("You can't remove your own Administrator access.")}`);
   await assertAdminRemains(id, role, active);
-  await prisma.fpMember.update({ where: { id }, data: { role, active, allCountries, aiUseAllowed } });
+  await prisma.fpMember.update({ where: { id }, data: { role, active, allCountries } });
   await setCountryAccess(id, allCountries ? [] : countryIds);
   await fpAudit(actor, {
     action: "UPDATE",
     entityType: "FpMember",
     entityId: id,
-    previousValue: { role: before.role, active: before.active, allCountries: before.allCountries, aiUseAllowed: before.aiUseAllowed, countries: before.countryAccess.map((a) => a.countryId) },
-    newValue: { role, active, allCountries, aiUseAllowed, countries: allCountries ? "ALL" : countryIds },
+    previousValue: { role: before.role, active: before.active, allCountries: before.allCountries, countries: before.countryAccess.map((a) => a.countryId) },
+    newValue: { role, active, allCountries, countries: allCountries ? "ALL" : countryIds },
   });
   go("/admin/members", `ok=${enc("Member updated.")}#m-${id}`);
 }

@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AiRunError } from "@/lib/fp-hub/ai-extract";
 import { fpAudit, getFpActor } from "@/lib/fp-hub/auth";
 import { ImportError } from "@/lib/fp-hub/import-format";
 import { evidencePack } from "@/lib/fp-hub/insight-engine";
@@ -31,7 +30,7 @@ export async function GET(req: NextRequest) {
       await fpAudit(actor, { action: "EXPORT", entityType: "FpSourceDocument", detail: `Vetted evidence for an insight, ${place.area}: ${pack.docs} documents` });
       return send(pack.text, `fp-insight-evidence-${slug(place.area)}`);
     } catch (err) {
-      if (err instanceof AiRunError || err instanceof ImportError) return new NextResponse(err.message, { status: 422 });
+      if (err instanceof ImportError) return new NextResponse(err.message, { status: 422 });
       throw err;
     }
   }
@@ -44,7 +43,7 @@ export async function GET(req: NextRequest) {
     await fpAudit(actor, { action: "EXPORT", entityType: "FpSourceDocument", detail: `Vetted evidence for summaries, ${pack.name}: ${pack.docs} documents` });
     return send(pack.text, `fp-evidence-${slug(pack.name)}`);
   } catch (err) {
-    if (err instanceof AiRunError) return new NextResponse(err.message, { status: 422 });
+    if (err instanceof ImportError) return new NextResponse(err.message, { status: 422 });
     throw err;
   }
 }

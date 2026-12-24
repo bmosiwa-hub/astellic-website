@@ -68,7 +68,6 @@ export async function listDocuments(scope: FpAccessScope, f: DocFilters) {
       fileKind: true,
       themes: true,
       textStatus: true,
-      aiProcessingAllowed: true,
       country: { select: { name: true, slotLabel: true } },
       _count: { select: { extracts: true } },
     },

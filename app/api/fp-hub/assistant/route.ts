@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AiRunError, ImportError, assistantEvidence, assistantFile, assistantWork, recordVisit, searchBrief } from "@/lib/fp-hub/assistant";
+import { assistantEvidence, assistantFile, assistantWork, recordVisit, searchBrief } from "@/lib/fp-hub/assistant";
 import { assistantAuthorised } from "@/lib/fp-hub/assistant-key";
-import { MAX_IMPORT_BYTES } from "@/lib/fp-hub/import-format";
+import { ImportError, MAX_IMPORT_BYTES } from "@/lib/fp-hub/import-format";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -19,7 +19,7 @@ async function handle(req: NextRequest, run: () => Promise<NextResponse>): Promi
   try {
     return await run();
   } catch (err) {
-    if (err instanceof ImportError || err instanceof AiRunError) return text(err.message, 422);
+    if (err instanceof ImportError) return text(err.message, 422);
     console.error("[fp-hub/assistant] failed", err);
     return text("Something went wrong in the hub. Nothing more was saved.", 500);
   }

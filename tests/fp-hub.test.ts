@@ -16,7 +16,7 @@ import {
   displayValue,
   type CalcRecord,
 } from "@/lib/fp-hub/calculations";
-import { applyReview, aiAllowed, can, canAccessCountry, ReviewError } from "@/lib/fp-hub/permissions";
+import { applyReview, can, canAccessCountry, ReviewError } from "@/lib/fp-hub/permissions";
 import { profile } from "@/lib/fp-hub/roadmap";
 
 // Synthetic test fixtures only — not real country data.
@@ -231,13 +231,6 @@ describe("roles and access (test 14)", () => {
     expect(canAccessCountry(scope, "C1")).toBe(true);
     expect(canAccessCountry(scope, "C2")).toBe(false);
     expect(canAccessCountry(null, "C1")).toBe(false);
-  });
-  it("AI needs server config, member permission and per-document client authorisation", () => {
-    const m = { role: "ANALYST" as const, aiUseAllowed: true };
-    expect(aiAllowed(m, { aiProcessingAllowed: false, confidential: true }, true).ok).toBe(false);
-    expect(aiAllowed(m, { aiProcessingAllowed: true, confidential: true }, false).ok).toBe(false);
-    expect(aiAllowed({ ...m, aiUseAllowed: false }, { aiProcessingAllowed: true, confidential: true }, true).ok).toBe(false);
-    expect(aiAllowed(m, { aiProcessingAllowed: true, confidential: true }, true).ok).toBe(true);
   });
 });
 

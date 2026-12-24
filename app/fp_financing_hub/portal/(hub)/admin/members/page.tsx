@@ -1,6 +1,5 @@
 import CreateAccountForm from "@/components/fp-hub/CreateAccountForm";
-import { Flash, Notice, PageHeader, Panel, Pill, btnPrimary, btnSecondary, fmtDate, inputCls } from "@/components/fp-hub/ui";
-import { fpAiConfigured, fpAiModel } from "@/lib/fp-hub/ai-extract";
+import { Flash, PageHeader, Panel, Pill, btnPrimary, btnSecondary, fmtDate, inputCls } from "@/components/fp-hub/ui";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { grantMember, updateMember } from "@/lib/fp-hub/admin-actions";
@@ -36,13 +35,9 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
     <div className="max-w-5xl space-y-6">
       <PageHeader
         title="Members & access"
-        description="FP Hub access is separate from Astelfin and HP-Hub. Members only see the countries assigned to them. AI use is off for everyone until you enable it, and only for documents the client has authorised."
+        description="FP Hub access is separate from Astelfin and HP-Hub. Members only see the countries assigned to them."
       />
       <Flash ok={sp.ok} err={sp.err} />
-      <Notice tone="info">
-        AI extraction on this server: {fpAiConfigured() ? <>switched on (model {fpAiModel()})</> : <>switched off (FP_HUB_AI_ENABLED is not true, or no ANTHROPIC_API_KEY)</>}. It also needs
-        &ldquo;May run AI extraction&rdquo; ticked for the person below, and the client&rsquo;s authorisation recorded on each document.
-      </Notice>
 
       <div className="space-y-4">
         {members.map((m) => {
@@ -69,9 +64,6 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                   </div>
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" name="active" defaultChecked={m.active} /> Active
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" name="aiUseAllowed" defaultChecked={m.aiUseAllowed} /> May use AI (search online, ask the evidence, extraction)
                   </label>
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" name="allCountries" defaultChecked={m.allCountries} /> All countries
