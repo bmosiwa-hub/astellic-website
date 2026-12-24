@@ -15,6 +15,7 @@
     "fp-hub:update-db": "npx tsx scripts/fp-hub/update-db.ts",
     "fp-hub:update-live": "npx tsx scripts/fp-hub/update-db.ts --live --apply",
     "fp-hub:reset-password": "npx tsx scripts/fp-hub/reset-password.ts",
+    "fp-hub:connect-claude": "node scripts/fp-hub/assistant.mjs connect",
     "typecheck": "tsc --noEmit"
   },
   "prisma": {

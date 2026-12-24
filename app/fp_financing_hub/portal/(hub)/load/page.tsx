@@ -1,6 +1,7 @@
 import LoadFile from "@/components/fp-hub/LoadFile";
 import SnapshotEvidence from "@/components/fp-hub/SnapshotEvidence";
-import { PageHeader, Panel, btnSecondary, fmtDate } from "@/components/fp-hub/ui";
+import { Notice, PageHeader, Panel, btnSecondary, fmtDate } from "@/components/fp-hub/ui";
+import { assistantConfigured } from "@/lib/fp-hub/assistant-key";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH } from "@/lib/fp-hub/constants";
 import { scopeStates } from "@/lib/fp-hub/insight-engine";
@@ -18,6 +19,7 @@ export default async function LoadPage() {
         title="Load files"
         description="Searching and analysis can also be done in the Claude app and loaded here. Loaded sources still need vetting, and loaded summaries and insights arrive as drafts, so nothing becomes public until you decide."
       />
+      {assistantConfigured() && <Notice tone="info">The scheduled task in the Claude app now does this for you. Use this page only when you want to do it by hand.</Notice>}
       <Panel title="Load a file">
         <LoadFile base={FP_BASE_PATH} />
       </Panel>

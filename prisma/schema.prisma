@@ -3692,3 +3692,24 @@ model FpCandidate {
 
   @@index([status, createdAt])
 }
+
+/// Places Claude keeps an insight (snapshot) up to date for. Countries with
+/// vetted evidence are followed anyway; other places only once requested.
+model FpInsightPlace {
+  id            String          @id @default(cuid())
+  level         FpSnapshotLevel
+  area          String
+  countries     String[]        @default([])
+  requestedById String?
+  requestedAt   DateTime?
+  /// Evidence up to this moment has been considered by the scheduled task.
+  checkedAt     DateTime?
+
+  @@unique([level, area])
+}
+
+/// When the scheduled task in the Claude app last reported ("evidence" or "search").
+model FpAssistantVisit {
+  id     String   @id
+  seenAt DateTime
+}

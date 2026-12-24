@@ -1,5 +1,7 @@
 # Files for the hub's "Load files" page
 
+Claude's scheduled task (ASSISTANT.md) normally does this without files. By hand:
+
 Searching and analysis can be done in the Claude app instead of through the
 paid API. The result is a `.json` file (UTF-8, up to 2 MB) that an administrator
 loads at `/fp_financing_hub/portal/load`. The page shows what would be added

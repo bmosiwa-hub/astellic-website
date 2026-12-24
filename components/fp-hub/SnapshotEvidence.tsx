@@ -1,18 +1,34 @@
 "use client";
 
 import { useState } from "react";
+import { requestInsight } from "@/lib/fp-hub/assistant-actions";
 import { SNAPSHOT_LEVELS } from "@/lib/fp-hub/snapshot";
 import { btnPrimary, inputCls } from "./ui";
 
-/** Choose the place an insight is about and download the vetted evidence for it. */
-export default function SnapshotEvidence({ countries }: { countries: { name: string; vetted: number }[] }) {
+/** Choose the place an insight is about, then download its evidence or (request) ask Claude's scheduled task for it. */
+export default function SnapshotEvidence({ countries, request = false }: { countries: { name: string; vetted: number }[]; request?: boolean }) {
   const [level, setLevel] = useState("COUNTRY");
   const [area, setArea] = useState("");
   const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const one = level === "COUNTRY";
   const named = level === "REGION" || level === "CONTINENT";
+
+  async function ask() {
+    setBusy(true);
+    setError(null);
+    setDone(null);
+    try {
+      const r = await requestInsight(level, area, level === "GLOBAL" ? [] : chosen);
+      if (r.ok) setDone(`Requested: ${r.area}. The draft appears here after Claude's next check.`);
+      else setError(r.error);
+    } catch {
+      setError("Couldn't reach the server. Check your connection and try again.");
+    }
+    setBusy(false);
+  }
 
   async function download() {
     setBusy(true);
@@ -41,7 +57,7 @@ export default function SnapshotEvidence({ countries }: { countries: { name: str
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        void download();
+        void (request ? ask() : download());
       }}
     >
       <label className="block max-w-xs">
@@ -95,8 +111,13 @@ export default function SnapshotEvidence({ countries }: { countries: { name: str
         </fieldset>
       )}
       <button type="submit" disabled={busy} className={btnPrimary}>
-        {busy ? "Preparing…" : "Download evidence"}
+        {request ? (busy ? "Sending…" : "Ask Claude for this insight") : busy ? "Preparing…" : "Download evidence"}
       </button>
+      {done && (
+        <p role="status" className="text-sm text-emerald-700">
+          {done}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}

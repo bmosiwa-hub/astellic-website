@@ -1,5 +1,7 @@
 import Link from "next/link";
+import ClaudePanel from "@/components/fp-hub/ClaudePanel";
 import { PageHeader, Pill, fmtDate } from "@/components/fp-hub/ui";
+import { assistantConfigured } from "@/lib/fp-hub/assistant-key";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH, FP_PUBLIC_PATH } from "@/lib/fp-hub/constants";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
@@ -31,6 +33,9 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
     </Link>
   );
 
+  const admin = can(actor.role, "evidence.vet");
+  const connected = assistantConfigured();
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -54,7 +59,9 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         <p className="text-sm text-brand-muted">
           {status !== "DRAFT" ? (
             "None."
-          ) : can(actor.role, "evidence.vet") ? (
+          ) : admin && connected ? (
+            "No drafts waiting."
+          ) : admin ? (
             <>
               No drafts waiting. To prepare one, download its evidence under{" "}
               <Link href={`${FP_BASE_PATH}/load`} className="text-brand-teal hover:underline">
@@ -89,6 +96,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
           ))}
         </ul>
       )}
+      {admin && connected && <ClaudePanel actor={actor} />}
     </div>
   );
 }

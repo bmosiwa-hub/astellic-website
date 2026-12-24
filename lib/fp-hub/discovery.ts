@@ -160,7 +160,7 @@ export async function ingest(runId: string, task: DiscoveryTask, scan: { report:
   return { found: sources.length, added };
 }
 
-async function namedCountries() {
+export async function namedCountries() {
   const cs = await prisma.fpCountry.findMany({ where: { archived: false, name: { not: null } }, select: { id: true, name: true }, orderBy: { sortOrder: "asc" } });
   return cs.map((c) => ({ id: c.id, name: c.name! }));
 }

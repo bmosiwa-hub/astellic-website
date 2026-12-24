@@ -67,7 +67,7 @@ prisma/migrations/20261218000000_fp_financing_hub   ✅ additive migration
 tests/fp-hub.test.ts                                 ✅ 32 tests
 ```
 
-## 3. Data model (32 tables)
+## 3. Data model (37 tables)
 
 ```
 User 1─1 FpMember ─< FpCountryAccess >─ FpCountry
@@ -333,6 +333,10 @@ analyses → an administrator publishes → the public hub**.
   (the page). Values and quotes can't be edited, only removed. An insight is
   public only while every document it cites is still vetted. Members limited to
   some countries see an insight only if it draws on those countries alone.
+
+### Claude's scheduled task
+
+See ASSISTANT.md.
 
 ### Automatic discovery and public sources
 

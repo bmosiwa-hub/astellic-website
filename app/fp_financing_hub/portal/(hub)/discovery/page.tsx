@@ -5,6 +5,7 @@ import DeepSearchPanel from "@/components/fp-hub/DeepSearchPanel";
 import { Notice, PageHeader, Panel, fmtDate } from "@/components/fp-hub/ui";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { fpAiConfigured } from "@/lib/fp-hub/ai-extract";
+import { assistantConfigured } from "@/lib/fp-hub/assistant-key";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { DOC_TYPE_LABELS, FP_BASE_PATH } from "@/lib/fp-hub/constants";
 import { collectWeeklyRuns, type DiscoveryTask } from "@/lib/fp-hub/discovery";
@@ -40,6 +41,7 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
   const countryId = sp.country && countries.some((c) => c.id === sp.country) ? sp.country : sp.country === "global" ? "global" : "";
   const where =
     countryId === "global" ? { countryId: null } : countryId ? { countryId } : actor.scope.allCountries ? {} : { OR: [countryFilter(actor.scope), { countryId: null }] };
+  const searched = assistantConfigured() ? await prisma.fpAssistantVisit.findUnique({ where: { id: "search" } }) : null;
   const [pending, runs, counts, uploads] = await Promise.all([
     prisma.fpCandidate.findMany({ where: { status: "PENDING", ...where }, orderBy: { createdAt: "desc" }, take: 300, include: { country: true } }),
     prisma.fpDiscoveryRun.findMany({ orderBy: { startedAt: "desc" }, take: 6 }),
@@ -85,10 +87,16 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
       <Panel title="Deep search">
         {gate.ok ? <DeepSearchPanel resume={resume} /> : <Notice tone="warn">{gate.reason}</Notice>}
         <div className="mt-4 border-t border-gray-100 pt-3 text-xs text-brand-muted space-y-1">
+          {!configured && assistantConfigured() ? (
+            <p>
+              The scheduled task in the Claude app searches on Mondays. {searched ? <>Last search: <strong className="text-brand-navy">{CAT.format(searched.seenAt)} Central Africa time</strong>.</> : "It hasn't searched yet."}
+            </p>
+          ) : (
           <p>
             Next automatic search: <strong className="text-brand-navy">{CAT.format(nextWeekly())} Central Africa time</strong>.{" "}
             {!configured && "It will be skipped while AI features are switched off."}
           </p>
+          )}
           {runs.length > 0 && (
             <ul className="space-y-0.5">
               {runs.map((r) => {
