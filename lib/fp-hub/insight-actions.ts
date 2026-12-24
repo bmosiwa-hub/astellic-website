@@ -1,6 +1,6 @@
 "use server";
 
-/** Administrator decisions on insights: publish, edit, reject, withdraw. */
+/** Administrator decisions on evidence summaries (FpInsight): publish, edit, reject, withdraw. */
 import { revalidatePath } from "next/cache";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { fpAudit, requireFp, type FpActor } from "./auth";
@@ -17,9 +17,9 @@ function refresh() {
 
 async function publishOne(actor: FpActor, id: string): Promise<string | null> {
   const i = await prisma.fpInsight.findUnique({ where: { id } });
-  if (!i) return "That insight no longer exists: a newer analysis replaced it.";
+  if (!i) return "That summary no longer exists: a newer analysis replaced it.";
   if (i.status === "PUBLISHED") return null;
-  if (i.status === "SUPERSEDED") return "A newer insight has replaced this one.";
+  if (i.status === "SUPERSEDED") return "A newer summary has replaced this one.";
   const refs = insightDocRefs(i);
   const usable = await prisma.fpSourceDocument.count({ where: { ref: { in: refs }, ...VETTED_WHERE } });
   if (usable !== refs.length) return "One of its sources is no longer vetted evidence. Run the analysis again.";
@@ -65,10 +65,10 @@ export async function publishClean(ids: string[]): Promise<InsightResult> {
 export async function setInsightStatus(id: string, to: "REJECTED" | "DRAFT"): Promise<InsightResult> {
   if (to !== "REJECTED" && to !== "DRAFT") return { ok: false, error: "Unknown decision." };
   const i = await prisma.fpInsight.findUnique({ where: { id: String(id) } });
-  if (!i) return { ok: false, error: "That insight no longer exists." };
+  if (!i) return { ok: false, error: "That summary no longer exists." };
   const actor = await admin(i.countryId);
   if ("error" in actor) return { ok: false, error: actor.error };
-  if (i.status === "SUPERSEDED") return { ok: false, error: "A newer insight has replaced this one." };
+  if (i.status === "SUPERSEDED") return { ok: false, error: "A newer summary has replaced this one." };
   await prisma.fpInsight.update({ where: { id: i.id }, data: { status: to, decidedById: actor.memberId, decidedAt: new Date(), publishedAt: null } });
   await fpAudit(actor, { action: "UPDATE", entityType: "FpInsight", entityId: i.id, detail: `${to === "REJECTED" ? "Rejected" : "Withdrew to draft"} ${i.ref}: ${i.headline}` });
   refresh();
@@ -77,7 +77,7 @@ export async function setInsightStatus(id: string, to: "REJECTED" | "DRAFT"): Pr
 
 export async function editInsight(id: string, input: { headline: string; body: string; implication: string }): Promise<InsightResult> {
   const i = await prisma.fpInsight.findUnique({ where: { id: String(id) } });
-  if (!i) return { ok: false, error: "That insight no longer exists." };
+  if (!i) return { ok: false, error: "That summary no longer exists." };
   const actor = await admin(i.countryId);
   if ("error" in actor) return { ok: false, error: actor.error };
   const headline = String(input.headline ?? "").trim().slice(0, 300);

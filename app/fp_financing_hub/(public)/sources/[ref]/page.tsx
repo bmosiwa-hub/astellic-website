@@ -5,7 +5,7 @@ import PublicCover from "@/components/fp-hub/PublicCover";
 import { DOC_TYPE_LABELS, EXTRACT_KIND_LABELS, LOCATOR_LABELS, STATEMENT_LABELS } from "@/lib/fp-hub/constants";
 import { valueLine } from "@/lib/fp-hub/evidence-queries";
 import { insightDocRefs } from "@/lib/fp-hub/insights";
-import { fpPublicAvailable, getPublicDocument, publicInsights } from "@/lib/fp-hub/public";
+import { fpPublicAvailable, getPublicDocument, publicInsights, publicSnapshots } from "@/lib/fp-hub/public";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,11 @@ export default async function PublicSourcePage({ params }: Props) {
   const doc = await getPublicDocument((await params).ref);
   if (!doc) notFound();
   const kind = DOC_TYPE_LABELS[doc.docType] ?? "Document";
-  const cited = (await publicInsights()).insights.filter((i) => insightDocRefs(i).includes(doc.ref));
+  const [{ snapshots }, { insights }] = await Promise.all([publicSnapshots(), publicInsights()]);
+  const cited = [
+    ...snapshots.filter((s) => s.docRefs.includes(doc.ref)).map((s) => ({ id: s.id, href: `/fp_financing_hub/insights/${s.ref}`, text: `${s.area}: ${s.title}` })),
+    ...insights.filter((i) => insightDocRefs(i).includes(doc.ref)).map((i) => ({ id: i.id, href: `/fp_financing_hub/summaries#${i.ref}`, text: i.headline })),
+  ];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
@@ -63,15 +67,15 @@ export default async function PublicSourcePage({ params }: Props) {
       </div>
 
       <section className="mt-12">
-        <h2 className="font-serif text-xl font-semibold text-brand-navy">Insights using this source</h2>
+        <h2 className="font-serif text-xl font-semibold text-brand-navy">Insights and summaries using this source</h2>
         {cited.length === 0 ? (
           <p className="mt-2 text-sm text-gray-700">None published yet.</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {cited.map((i) => (
               <li key={i.id} className="text-sm">
-                <Link href={`/fp_financing_hub#${i.ref}`} className="font-semibold text-brand-navy hover:text-brand-teal hover:underline">
-                  {i.headline}
+                <Link href={i.href} className="font-semibold text-brand-navy hover:text-brand-teal hover:underline">
+                  {i.text}
                 </Link>
               </li>
             ))}

@@ -55,7 +55,7 @@ export function numbersIn(text: string): string[] {
 /** Numbers stated in the text that no quote contains. Calendar years and counts up to ten are ignored. */
 export function unsupportedNumbers(text: string, quotes: string[]): string[] {
   const have = new Set(quotes.flatMap(numbersIn));
-  const out = numbersIn(text.replace(/\b(?:19|20)\d{2}\s?[/–-]\s?\d{2,4}\b/g, " ").replace(/FP\s?2030/gi, " ")).filter((n) => {
+  const out = numbersIn(text.replace(/\bFY\s?\d{2,4}(?:\s?[/–-]\s?\d{2,4})?\b|\b(?:19|20)\d{2}\s?[/–-]\s?\d{2,4}\b/gi, " ").replace(/FP\s?2030/gi, " ")).filter((n) => {
     const v = Number(n);
     if (Number.isInteger(v) && ((v >= 1950 && v <= 2100) || v <= 10)) return false;
     return !have.has(n);

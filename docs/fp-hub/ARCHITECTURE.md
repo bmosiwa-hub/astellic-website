@@ -318,6 +318,22 @@ analyses → an administrator publishes → the public hub**.
   when nothing new has been vetted. When the Anthropic account has no credit,
   searches and analyses fail with a message saying so.
 
+### Summaries and insights
+
+- The analysis described above produces **evidence summaries** (`FpInsight`,
+  `INS-`): single findings and gaps, at `/fp_financing_hub/summaries`.
+- **Insights** (`FpSnapshot`, `SNP-`) are policy snapshots that synthesise all the
+  evidence for a country, several countries, a region, a continent or the world.
+  The hub's home page lists them; each has its own printable page at
+  `/fp_financing_hub/insights/SNP-…`.
+- Insights are written in the Claude app from a downloaded evidence file and
+  loaded on *Load files* (`IMPORT.md`). There is no paid-API version.
+- Code: `snapshot.ts` (checks, pure), `snapshot-engine.ts` (evidence file,
+  loading), `snapshot-actions.ts` (publish, edit, reject), `SnapshotView.tsx`
+  (the page). Values and quotes can't be edited, only removed. An insight is
+  public only while every document it cites is still vetted. Members limited to
+  some countries see an insight only if it draws on those countries alone.
+
 ### Automatic discovery and public sources
 
 - **Weekly search.** Vercel runs `/api/fp-hub/discovery/weekly` every Monday at

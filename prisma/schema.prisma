@@ -3603,6 +3603,44 @@ model FpInsight {
   @@index([countryId, status])
 }
 
+enum FpSnapshotLevel {
+  COUNTRY
+  MULTI_COUNTRY
+  REGION
+  CONTINENT
+  GLOBAL
+}
+
+/// A synthesis of the vetted evidence for one place: a country, several countries, a region, a continent or the world.
+/// Shown as "Insights"; FpInsight records are shown as "Summaries".
+model FpSnapshot {
+  id          String          @id @default(cuid())
+  ref         String          @unique
+  level       FpSnapshotLevel
+  /// The place as shown, e.g. "Malawi" or "East and Southern Africa".
+  area        String
+  /// Names of the hub countries whose evidence it draws on.
+  countries   String[]        @default([])
+  title       String
+  /// SnapshotContent (lib/fp-hub/snapshot.ts), every figure and quote checked against the sources.
+  content     Json
+  /// Documents cited.
+  docRefs     String[]        @default([])
+  /// When the evidence it is based on was taken from the hub.
+  evidenceAt  DateTime
+  warnings    String[]        @default([])
+  edited      Boolean         @default(false)
+  status      FpInsightStatus @default(DRAFT)
+  createdById String?
+  decidedById String?
+  decidedAt   DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([status, level])
+}
+
 model FpDiscoveryRun {
   id          String             @id @default(cuid())
   trigger     FpDiscoveryTrigger

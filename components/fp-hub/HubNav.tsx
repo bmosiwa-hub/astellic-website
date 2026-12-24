@@ -66,6 +66,7 @@ export default function HubNav({ countries, admin, upcoming, canLoad, user }: Hu
         {link(BASE, "Dashboard")}
         {link(`${BASE}/discovery`, "Vet evidence")}
         {link(`${BASE}/documents/new`, "Upload evidence")}
+        {link(`${BASE}/summaries`, "Evidence summaries")}
         {link(`${BASE}/insights`, "Insights")}
         {canLoad && link(`${BASE}/load`, "Load files")}
         {link(`${BASE}/ask`, "Ask the evidence")}

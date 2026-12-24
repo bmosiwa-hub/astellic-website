@@ -25,7 +25,7 @@ export const VETTED_WHERE = { vettedAt: { not: null }, confidential: false, dele
 
 const PASSAGE_BUDGET = 300_000;
 
-const SYSTEM = `You are the analyst of a family planning (FP) financing intelligence hub. From the vetted evidence provided, produce the insights a ministry of health or finance, donor or advocate would need: what is happening to FP financing, why, and what it means.
+const SYSTEM = `You are the analyst of a family planning (FP) financing intelligence hub. From the vetted evidence provided, produce the evidence summaries a ministry of health or finance, donor or advocate would need: what is happening to FP financing, why, and what it means.
 
 What makes a good insight:
 - It interprets: a trend, a gap between commitment and money, a dependency, a risk, a contradiction between sources, an opportunity. It is not a summary of one document.
@@ -96,13 +96,16 @@ function isActive(r: { status: string; startedAt: Date }): boolean {
   return (r.status === "RUNNING" && age < 6 * 60_000) || (r.status === "SUBMITTED" && age < 2 * 86_400_000);
 }
 
-async function loadPassages(scope: Scope, onlyRefs?: string[]): Promise<{ docs: AskDoc[]; passages: Passage[] }> {
+const FOCUS = "family planning contraceptive reproductive health budget allocation release expenditure spending funding donor commodity financing gap commitment FP2030 domestic sustainability insurance";
+
+/** Vetted documents of these countries plus the global ones. With onlyNaming, global documents give only the parts that name the country. */
+export async function vettedDocs(countryIds: string[], onlyNaming: string | null, onlyRefs?: string[]): Promise<AskDoc[]> {
   const rows = await prisma.fpSourceDocument.findMany({
-    where: { ...VETTED_WHERE, ...(scope.countryId ? { OR: [{ countryId: scope.countryId }, { countryId: null }] } : { countryId: null }), ...(onlyRefs ? { ref: { in: onlyRefs } } : {}) },
-    select: { id: true, ref: true, title: true, publisher: true, publicationYear: true, countryId: true, extractedText: true },
+    where: { ...VETTED_WHERE, OR: [{ countryId: { in: countryIds } }, { countryId: null }], ...(onlyRefs ? { ref: { in: onlyRefs } } : {}) },
+    select: { id: true, ref: true, title: true, publisher: true, publicationYear: true, countryId: true, country: { select: { name: true } }, extractedText: true },
     orderBy: { ref: "asc" },
   });
-  const docs: AskDoc[] = rows.map((d) => {
+  return rows.map((d) => {
     const segments = deserialize(d.extractedText);
     return {
       id: d.id,
@@ -110,15 +113,25 @@ async function loadPassages(scope: Scope, onlyRefs?: string[]): Promise<{ docs: 
       title: d.title,
       publisher: d.publisher,
       year: d.publicationYear,
-      country: d.countryId ? scope.name : null,
+      country: d.country?.name ?? null,
       confidential: false,
       aiProcessingAllowed: false,
-      // From global documents, a country's analysis takes only the parts that name it.
-      segments: scope.countryId && !d.countryId ? segments.filter((s) => s.text.toLowerCase().includes(scope.name.toLowerCase())) : segments,
+      segments: onlyNaming && !d.countryId ? segments.filter((s) => s.text.toLowerCase().includes(onlyNaming.toLowerCase())) : segments,
     };
   });
-  const focus = "family planning contraceptive reproductive health budget allocation release expenditure spending funding donor commodity financing gap commitment FP2030 domestic sustainability insurance";
-  return { docs, passages: selectPassages(focus, docs, onlyRefs ? Number.MAX_SAFE_INTEGER : PASSAGE_BUDGET) };
+}
+
+/** The passages to analyse, sharing the budget between places so one country can't crowd out the others. All of them when `all`. */
+export function pickPassages(docs: AskDoc[], all = false): Passage[] {
+  const every = selectPassages(FOCUS, docs, Number.MAX_SAFE_INTEGER);
+  if (all || every.reduce((n, p) => n + p.text.length, 0) <= PASSAGE_BUDGET) return every;
+  const places = [...new Set(docs.map((d) => d.country))];
+  return places.flatMap((p) => selectPassages(FOCUS, docs.filter((d) => d.country === p), Math.floor(PASSAGE_BUDGET / places.length)));
+}
+
+async function loadPassages(scope: Scope, onlyRefs?: string[]): Promise<{ docs: AskDoc[]; passages: Passage[] }> {
+  const docs = await vettedDocs(scope.countryId ? [scope.countryId] : [], scope.countryId ? scope.name : null, onlyRefs);
+  return { docs, passages: selectPassages(FOCUS, docs, onlyRefs ? Number.MAX_SAFE_INTEGER : PASSAGE_BUDGET) };
 }
 
 /** The evidence and question for one analysis, whoever carries it out. */
@@ -277,7 +290,7 @@ export async function loadInsights(scope: Scope, file: InsightsImport, memberId:
   } catch (err) {
     // Leave the previous drafts as they were.
     await prisma.fpInsight.deleteMany({ where: { runId: run.id, status: "DRAFT" } });
-    await fail(run.id, "The loaded insights couldn't be saved.");
+    await fail(run.id, "The loaded summaries couldn't be saved.");
     throw err;
   }
   return out;

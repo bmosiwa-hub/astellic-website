@@ -13,18 +13,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const countries = await countrySummaries(actor.scope);
 
-  const [found, uploaded, vetted, drafts, published] = await Promise.all([
+  const [found, uploaded, vetted, drafts, published, snapDrafts, snapPublished] = await Promise.all([
     prisma.fpCandidate.count({ where: { status: "PENDING" } }),
     prisma.fpSourceDocument.count({ where: { vettedAt: null, deletedAt: null } }),
     prisma.fpSourceDocument.count({ where: VETTED_WHERE }),
     prisma.fpInsight.count({ where: { status: "DRAFT" } }),
     prisma.fpInsight.count({ where: { status: "PUBLISHED" } }),
+    prisma.fpSnapshot.count({ where: { status: "DRAFT" } }),
+    prisma.fpSnapshot.count({ where: { status: "PUBLISHED" } }),
   ]);
   const steps = [
     { label: "Vet evidence", value: found + uploaded, note: `${found} found online, ${uploaded} uploaded, waiting for you`, href: `${FP_BASE_PATH}/discovery` },
     { label: "Vetted evidence", value: vetted, note: "documents the hub can analyse", href: `${FP_BASE_PATH}/documents` },
-    { label: "Draft insights", value: drafts, note: "to check and publish", href: `${FP_BASE_PATH}/insights` },
-    { label: "Published insights", value: published, note: "on the public hub", href: `${FP_BASE_PATH}/insights?show=published` },
+    { label: "Evidence summaries", value: drafts, note: `drafts to check; ${published} published`, href: `${FP_BASE_PATH}/summaries` },
+    { label: "Insights", value: snapDrafts, note: `draft snapshots to check; ${snapPublished} published`, href: `${FP_BASE_PATH}/insights` },
   ];
 
   const sum = (key: string, f: "done" | "total") =>
@@ -38,7 +40,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <div className="space-y-8">
       <PageHeader
         title="FP financing intelligence"
-        description="The hub searches the web and takes your uploads, you vet the evidence, and it analyses what you approve into insights."
+        description="The hub searches the web and takes your uploads, you vet the evidence, and it is analysed into evidence summaries and insights for policymakers."
       />
       <Flash ok={sp.ok} err={sp.err} />
 

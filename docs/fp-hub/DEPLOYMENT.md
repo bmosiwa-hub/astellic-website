@@ -118,7 +118,8 @@ merge into `master`; Vercel deploys to www.astellic.com.
 - [ ] Reports: create a Malawi snapshot; export Word and PDF (marked DRAFT)
 - [ ] *Vet evidence*: accept one document, then find it (with its cover) under
       `/fp_financing_hub/sources`
-- [ ] *Insights*: Analyse now, publish one draft, then find it on `/fp_financing_hub`
+- [ ] *Load files*: load an insight file, publish the draft under *Insights*, then
+      find it on `/fp_financing_hub`
 - [ ] https://www.astellic.com/robots.txt disallows `/fp_financing_hub/portal`
 - [ ] HP-Hub bulk upload still makes PDF thumbnails (PDF.js setup changed)
 

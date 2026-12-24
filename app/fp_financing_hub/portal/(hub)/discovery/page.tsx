@@ -73,7 +73,7 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
         description={
           <>
             Every Monday at 08:00 (Central Africa time) the hub searches the web in depth for new evidence on family planning financing, for each named country and globally.
-            What it finds, and what your team uploads, waits here until an administrator vets it. Only vetted evidence is analysed into{" "}
+            What it finds, and what your team uploads, waits here until an administrator vets it. Only vetted evidence is used for summaries and{" "}
             <Link href={`${FP_BASE_PATH}/insights`} className="text-brand-teal hover:underline">
               insights
             </Link>

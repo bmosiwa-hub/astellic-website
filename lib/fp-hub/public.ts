@@ -1,13 +1,14 @@
 /**
  * Queries for the public hub at /fp_financing_hub (no sign-in).
  *
- * Shown: published insights, and the vetted documents behind them, never
+ * Shown: published insights (snapshots) and evidence summaries, and the vetted documents behind them, never
  * confidential or deleted ones, and only evidence entries a reviewer has validated (Approved
  * or Amended). Pending, rejected and superseded entries never appear.
  */
 import type { Prisma } from "@prisma/client";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { insightDocRefs } from "./insights";
+import type { SnapshotContent } from "./snapshot";
 
 export const PUBLIC_DOC_WHERE = { publicListed: true, vettedAt: { not: null }, confidential: false, deletedAt: null } satisfies Prisma.FpSourceDocumentWhereInput;
 export const VALIDATED = ["APPROVED", "AMENDED"] as const;
@@ -85,9 +86,28 @@ export async function getPublicDocument(ref: string) {
   return doc;
 }
 
+/** Public details of the vetted documents, by reference. */
+async function publicDocMap() {
+  const docs = await prisma.fpSourceDocument.findMany({ where: PUBLIC_DOC_WHERE, select: { ref: true, title: true, publisher: true, publicationYear: true } });
+  return Object.fromEntries(docs.map((d) => [d.ref, { ref: d.ref, title: d.title, publisher: d.publisher, year: d.publicationYear, href: `/fp_financing_hub/sources/${d.ref}` }]));
+}
+
+/** Published snapshots (the public "Insights") whose every source is still vetted public evidence. */
+export async function publicSnapshots() {
+  const [rows, docs] = await Promise.all([prisma.fpSnapshot.findMany({ where: { status: "PUBLISHED" }, orderBy: [{ publishedAt: "desc" }], take: 200 }), publicDocMap()]);
+  return { snapshots: rows.filter((r) => r.docRefs.every((ref) => ref in docs)).map((r) => ({ ...r, content: r.content as unknown as SnapshotContent })), docs };
+}
+
+/** Where a replaced snapshot's readers should go: the published one for the same place. */
+export async function currentSnapshotRef(ref: string): Promise<string | null> {
+  const old = await prisma.fpSnapshot.findUnique({ where: { ref }, select: { status: true, level: true, area: true } });
+  if (old?.status !== "SUPERSEDED") return null;
+  return (await prisma.fpSnapshot.findFirst({ where: { status: "PUBLISHED", level: old.level, area: old.area }, select: { ref: true } }))?.ref ?? null;
+}
+
 /**
- * Published insights whose every source is still vetted public evidence.
- * Withdrawing a document therefore hides the insights that rely on it.
+ * Published evidence summaries whose every source is still vetted public evidence.
+ * Withdrawing a document therefore hides whatever relies on it.
  */
 export async function publicInsights() {
   const [rows, docs] = await Promise.all([
@@ -97,8 +117,7 @@ export async function publicInsights() {
       take: 500,
       select: { id: true, ref: true, countryId: true, country: { select: { name: true, isoCode: true, sortOrder: true } }, kind: true, theme: true, headline: true, body: true, implication: true, chart: true, sources: true, publishedAt: true },
     }),
-    prisma.fpSourceDocument.findMany({ where: PUBLIC_DOC_WHERE, select: { ref: true, title: true, publisher: true, publicationYear: true } }),
+    publicDocMap(),
   ]);
-  const map = Object.fromEntries(docs.map((d) => [d.ref, { ref: d.ref, title: d.title, publisher: d.publisher, year: d.publicationYear, href: `/fp_financing_hub/sources/${d.ref}` }]));
-  return { insights: rows.filter((r) => insightDocRefs(r).every((ref) => ref in map)), docs: map };
+  return { insights: rows.filter((r) => insightDocRefs(r).every((ref) => ref in docs)), docs };
 }

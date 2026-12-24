@@ -28,7 +28,7 @@ export default function AnalysePanel({ scopes, canRun }: { scopes: ScopeRow[]; c
     try {
       const res = await fetch("/api/fp-hub/insights/analyse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ countryId: s.countryId }) });
       const j = await res.json().catch(() => ({ error: "The analysis took too long or the reply couldn't be read. Reload the page to check." }));
-      out = res.ok ? { ok: true, text: `${j.added} draft insight${j.added === 1 ? "" : "s"} from ${j.docs} document${j.docs === 1 ? "" : "s"}${j.dropped ? `; ${j.dropped} discarded as unsupported` : ""}.` } : { ok: false, text: j.error };
+      out = res.ok ? { ok: true, text: `${j.added} draft ${j.added === 1 ? "summary" : "summaries"} from ${j.docs} document${j.docs === 1 ? "" : "s"}${j.dropped ? `; ${j.dropped} discarded as unsupported` : ""}.` } : { ok: false, text: j.error };
     } catch {
       out = { ok: false, text: "Connection lost. Reload the page to check." };
     }

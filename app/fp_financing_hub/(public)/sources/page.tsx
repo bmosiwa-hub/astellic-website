@@ -2,7 +2,7 @@ import Link from "next/link";
 import PublicCover from "@/components/fp-hub/PublicCover";
 import { DOC_TYPE_LABELS } from "@/lib/fp-hub/constants";
 import { insightDocRefs } from "@/lib/fp-hub/insights";
-import { fpPublicAvailable, listPublicDocuments, publicCountries, publicInsights } from "@/lib/fp-hub/public";
+import { fpPublicAvailable, listPublicDocuments, publicCountries, publicInsights, publicSnapshots } from "@/lib/fp-hub/public";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sources" };
@@ -14,9 +14,9 @@ export default async function FpPublicHome({ searchParams }: { searchParams: Pro
   if (!fpPublicAvailable()) {
     return <Intro>{<p className="text-sm text-brand-muted">The list isn&rsquo;t available right now. Please try again later.</p>}</Intro>;
   }
-  const [countries, { insights }] = await Promise.all([publicCountries(), publicInsights()]);
+  const [countries, { insights }, { snapshots }] = await Promise.all([publicCountries(), publicInsights(), publicSnapshots()]);
   const used = new Map<string, number>();
-  for (const i of insights) for (const ref of insightDocRefs(i)) used.set(ref, (used.get(ref) ?? 0) + 1);
+  for (const refs of [...insights.map(insightDocRefs), ...snapshots.map((s) => s.docRefs)]) for (const ref of refs) used.set(ref, (used.get(ref) ?? 0) + 1);
   const country = countries.find((c) => c.code === sp.country);
   const global = sp.country === "global";
   const type = sp.type && sp.type in DOC_TYPE_LABELS ? sp.type : "";
@@ -76,7 +76,7 @@ export default async function FpPublicHome({ searchParams }: { searchParams: Pro
               <p className="mt-1 text-xs">
                 {used.has(d.ref) ? (
                   <span className="text-brand-teal font-semibold">
-                    {used.get(d.ref)} insight{used.get(d.ref) === 1 ? "" : "s"}
+                    Cited {used.get(d.ref) === 1 ? "once" : `${used.get(d.ref)} times`}
                   </span>
                 ) : (
                   <span className="text-gray-500">Not cited yet</span>
@@ -106,7 +106,7 @@ function Intro({ children }: { children: React.ReactNode }) {
       </Link>
       <h1 className="mt-2 font-serif text-3xl font-semibold text-brand-navy sm:text-4xl">Sources</h1>
       <p className="mt-3 max-w-3xl text-sm text-gray-700">
-        The vetted evidence behind the hub&rsquo;s insights. Each document links to the original.
+        The vetted evidence behind the hub&rsquo;s insights and summaries. Each document links to the original.
       </p>
       <div className="mt-8">{children}</div>
       <p className="mt-12 border-t border-gray-100 pt-4 text-xs text-brand-muted">

@@ -1,6 +1,6 @@
 /**
  * Loads files prepared outside the hub (server-only). Sources join the review
- * list as PENDING and insights become drafts, so an administrator still decides
+ * list as PENDING, and summaries and insights become drafts, so an administrator still decides
  * on every one. `save: false` only reports what would happen.
  */
 import { fpDb as prisma } from "@/lib/fp-hub/db";
@@ -11,6 +11,7 @@ import { ingest, type DiscoveryTask } from "./discovery";
 import { matchScope, parseImport, type EvidenceImport } from "./import-format";
 import { insightScopes, loadInsights, type InsightsPreview, type Scope } from "./insight-engine";
 import { canAccessCountry } from "./permissions";
+import { loadSnapshot, resolvePlace, type SnapshotPreview } from "./snapshot-engine";
 import { linkStatus } from "./web-text";
 
 export interface EvidencePreview {
@@ -18,16 +19,22 @@ export interface EvidencePreview {
   left: { title: string; url: string; reason: string }[];
 }
 
-export type LoadResult = { saved: boolean } & ({ kind: "evidence"; result: EvidencePreview } | { kind: "insights"; result: InsightsPreview });
+export type LoadResult = { saved: boolean } & ({ kind: "evidence"; result: EvidencePreview } | { kind: "insights"; result: InsightsPreview } | { kind: "snapshot"; result: SnapshotPreview });
 
 export async function loadFile(actor: FpActor, text: string, save: boolean): Promise<LoadResult> {
   const file = parseImport(text);
   const scopes = (await insightScopes()).filter((s) => canAccessCountry(actor.scope, s.countryId));
   if (file.fpHub === "evidence") return { kind: "evidence", saved: save, result: await loadEvidence(actor, file, scopes, save) };
+  if (file.fpHub === "snapshot") {
+    const place = await resolvePlace(file.level, file.area, file.countries, (id) => canAccessCountry(actor.scope, id));
+    const result = await loadSnapshot(place, file, save ? actor.memberId : null);
+    if (save) await fpAudit(actor, { action: "CREATE", entityType: "FpSnapshot", detail: `Loaded an insight prepared outside the hub for ${place.area}: ${result.title}` });
+    return { kind: "snapshot", saved: save, result };
+  }
   const scope = matchScope(file.country, scopes);
   const result = await loadInsights(scope, file, save ? actor.memberId : null);
   if (save && result.keep.length)
-    await fpAudit(actor, { action: "CREATE", entityType: "FpInsightRun", entityId: scope.countryId ?? "global", detail: `Loaded insights prepared outside the hub for ${scope.name}: ${result.keep.length} drafts, ${result.left.length} left out` });
+    await fpAudit(actor, { action: "CREATE", entityType: "FpInsightRun", entityId: scope.countryId ?? "global", detail: `Loaded summaries prepared outside the hub for ${scope.name}: ${result.keep.length} drafts, ${result.left.length} left out` });
   return { kind: "insights", saved: save && result.keep.length > 0, result };
 }
 
