@@ -8,7 +8,7 @@
 import { revalidatePath } from "next/cache";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { fpAudit, requireFp } from "./auth";
-import { FP_BASE_PATH, FP_PUBLIC_PATH } from "./constants";
+import { FP_BASE_PATH, FP_PUBLIC_PATH, LOADED_TOPIC } from "./constants";
 import { storeThumbnail } from "./thumbnails";
 import { createWebDocument } from "./web-documents";
 
@@ -40,7 +40,7 @@ export async function acceptCandidate(id: string): Promise<DecisionResult> {
           year: c.year,
           docType: c.docType,
           countryId: c.countryId,
-          notes: `Found by ${c.topic ? `automatic search (${c.topic})` : "automatic search"} and accepted by ${actor.name} on ${new Date().toISOString().slice(0, 10)}. Title, publisher and year come from search results: check them against the document.`,
+          notes: `${c.topic === LOADED_TOPIC ? "Added from a loaded list" : `Found by automatic search${c.topic ? ` (${c.topic})` : ""}`} and accepted by ${actor.name} on ${new Date().toISOString().slice(0, 10)}. Title, publisher and year come from ${c.topic === LOADED_TOPIC ? "that list" : "search results"}: check them against the document.`,
           vetted: true,
           thumbnailPath: thumb,
           origin: "discovery",

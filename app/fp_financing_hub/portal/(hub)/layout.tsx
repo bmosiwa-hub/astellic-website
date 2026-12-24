@@ -42,6 +42,7 @@ export default async function FpHubLayout({ children }: { children: React.ReactN
         countries={countries.map((c) => ({ id: c.id, label: countryLabel(c), isPilot: c.isPilot }))}
         admin={admin}
         upcoming={UPCOMING}
+        canLoad={can(actor.role, "evidence.vet")}
         user={{ name: actor.name, role: ROLE_LABEL[actor.role] }}
       />
       <main className="flex-1 min-w-0 px-4 sm:px-8 py-8 max-w-[1400px]">{children}</main>

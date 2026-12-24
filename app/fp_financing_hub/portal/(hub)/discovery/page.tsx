@@ -96,7 +96,7 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
                 const failed = tasks.filter((t) => t.status === "FAILED").length;
                 return (
                   <li key={r.id}>
-                    {fmtDate(r.startedAt, true)} · {TRIGGER[r.trigger]} · {STATUS[r.status]}
+                    {fmtDate(r.startedAt, true)} · {tasks[0]?.key.startsWith("file:") ? "Loaded list" : TRIGGER[r.trigger]} · {STATUS[r.status]}
                     {r.status === "COMPLETED" && ` · ${r.added} new of ${r.found} found`}
                     {failed > 0 && ` · ${failed} of ${tasks.length} searches failed`}
                     {r.error && ` · ${r.error}`}

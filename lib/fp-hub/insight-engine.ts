@@ -15,8 +15,8 @@ import * as z from "zod/v4";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { AiRunError, aiErrorMessage, anthropic, fpAiModel } from "./ai-extract";
 import { renderContext, selectPassages, type AskDoc, type Passage } from "./ask";
-import { INSIGHT_THEMES } from "./constants";
 import { deserialize } from "./extract";
+import { ImportError, InsightsOut, type InsightsImport } from "./import-format";
 import { checkInsights, type RawInsight } from "./insights";
 import { withRef } from "./refs";
 
@@ -24,34 +24,6 @@ import { withRef } from "./refs";
 export const VETTED_WHERE = { vettedAt: { not: null }, confidential: false, deletedAt: null } as const;
 
 const PASSAGE_BUDGET = 300_000;
-
-const SourceOut = z.object({
-  ref: z.string().describe("DOC-xxxxx of the passage."),
-  locator: z.string().describe("The passage's locator exactly as given."),
-  quote: z.string().describe("Exact words from that passage, copied character for character."),
-});
-
-const InsightsOut = z.object({
-  insights: z.array(
-    z.object({
-      kind: z.enum(["FINDING", "GAP"]),
-      theme: z.enum(Object.keys(INSIGHT_THEMES) as [string, ...string[]]),
-      headline: z.string().describe("The insight in one plain sentence, under 25 words."),
-      body: z.string().describe("Two to five sentences explaining it."),
-      implication: z.string().describe("One or two sentences on why it matters for FP financing decisions."),
-      replaces: z.string().nullable().describe("INS-xxxxx of the published insight this updates, or null if it is new."),
-      sources: z.array(SourceOut).describe("Evidence for the insight. Empty only for a GAP."),
-      chart: z
-        .object({
-          title: z.string(),
-          unit: z.string().describe("The one unit all values share, e.g. 'MK million'."),
-          points: z.array(z.object({ label: z.string(), value: z.string().describe("The number as printed in the quote, digits only, e.g. '770'."), source: SourceOut })),
-        })
-        .nullable()
-        .describe("Two to eight directly comparable figures, or null."),
-    }),
-  ),
-});
 
 const SYSTEM = `You are the analyst of a family planning (FP) financing intelligence hub. From the vetted evidence provided, produce the insights a ministry of health or finance, donor or advocate would need: what is happening to FP financing, why, and what it means.
 
@@ -149,25 +121,29 @@ async function loadPassages(scope: Scope, onlyRefs?: string[]): Promise<{ docs: 
   return { docs, passages: selectPassages(focus, docs, onlyRefs ? Number.MAX_SAFE_INTEGER : PASSAGE_BUDGET) };
 }
 
-async function buildRequest(scope: Scope) {
+/** The evidence and question for one analysis, whoever carries it out. */
+async function buildPrompt(scope: Scope) {
   const { docs, passages } = await loadPassages(scope);
   if (!passages.length) throw new AiRunError("There is no vetted evidence with readable text to analyse yet.");
   const prior = await prisma.fpInsight.findMany({ where: { countryId: scope.countryId, status: { in: ["PUBLISHED", "REJECTED"] } }, orderBy: { createdAt: "desc" }, take: 80, select: { ref: true, headline: true, status: true } });
   const list = (st: string) => prior.filter((p) => p.status === st).map((p) => `${p.ref}: ${p.headline.replace(/</g, "‹")}`).join("\n") || "none";
-  const model = fpAiModel();
   return {
     docRefs: [...new Set(passages.map((p) => p.docRef))],
+    content: `${renderContext(passages, docs, [])}\n<published>\n${list("PUBLISHED")}\n</published>\n<rejected>\n${list("REJECTED")}\n</rejected>\n\nScope: ${scope.countryId ? `FP financing in ${scope.name}` : "FP financing globally and across countries"}. Produce the insights.`,
+  };
+}
+
+async function buildRequest(scope: Scope) {
+  const { docRefs, content } = await buildPrompt(scope);
+  const model = fpAiModel();
+  return {
+    docRefs,
     params: {
       model,
       max_tokens: 24_000,
       output_config: { effort: "high" as const, format: betaZodOutputFormat(InsightsOut) },
       system: SYSTEM,
-      messages: [
-        {
-          role: "user" as const,
-          content: `${renderContext(passages, docs, [])}\n<published>\n${list("PUBLISHED")}\n</published>\n<rejected>\n${list("REJECTED")}\n</rejected>\n\nScope: ${scope.countryId ? `FP financing in ${scope.name}` : "FP financing globally and across countries"}. Produce the insights.`,
-        },
-      ],
+      messages: [{ role: "user" as const, content }],
     },
   };
 }
@@ -221,6 +197,90 @@ export async function analyseNow(countryId: string | null, memberId: string): Pr
     await fail(run.id, msg);
     throw new AiRunError(msg);
   }
+}
+
+// ── Analysis done outside the hub (Claude app), loaded as a file ─────────────
+
+/** A text file with everything needed to analyse a country's vetted evidence elsewhere. Same evidence rules as buildRequest. */
+export async function evidencePack(countryId: string | null): Promise<{ text: string; name: string; docs: number }> {
+  const preparedAt = new Date().toISOString();
+  const scope = await findScope(countryId);
+  const { docRefs, content } = await buildPrompt(scope);
+  const text = `FP FINANCING HUB: VETTED EVIDENCE FOR ANALYSIS
+Country: ${scope.name}
+Prepared: ${preparedAt}
+
+Analyse this evidence as instructed below and save the result as a .json file for the hub's "Load files" page:
+{ "fpHub": "insights", "country": ${JSON.stringify(scope.name)}, "preparedAt": "${preparedAt}", "insights": [ ... ] }
+"insights" must follow this JSON schema:
+${JSON.stringify(z.toJSONSchema(InsightsOut).properties?.insights)}
+
+INSTRUCTIONS
+${SYSTEM}
+
+EVIDENCE
+${content}
+`;
+  return { text, name: scope.name, docs: docRefs.length };
+}
+
+export interface InsightsPreview {
+  country: string;
+  keep: { headline: string; warnings: string[] }[];
+  /** Left out: not supported by the evidence, or already decided on. */
+  left: { headline: string; reason: string }[];
+  draftsReplaced: number;
+}
+
+/** Checks loaded insights exactly as AI results are checked; with memberId, also saves them as drafts. */
+export async function loadInsights(scope: Scope, file: InsightsImport, memberId: string | null): Promise<InsightsPreview> {
+  const preparedAt = new Date(file.preparedAt);
+  if (preparedAt.getTime() > Date.now() + 60_000) throw new ImportError("The file's preparation date is in the future. Prepare it again from a fresh evidence file.");
+  const runs = await prisma.fpInsightRun.findMany({ where: { countryId: scope.countryId, status: { in: ["RUNNING", "SUBMITTED", "COMPLETED"] } }, orderBy: { startedAt: "desc" }, take: 20 });
+  if (runs.some(isActive)) throw new ImportError("An analysis is already running for this country. Wait for it to finish.");
+  if (runs.some((r) => r.status === "COMPLETED" && r.startedAt > preparedAt)) throw new ImportError(`${scope.name} has been analysed since this file was prepared. Download the evidence again and prepare a new file.`);
+
+  // Only evidence that was already vetted when the evidence file was made, and still is.
+  const vetted = await prisma.fpSourceDocument.findMany({
+    where: { ...VETTED_WHERE, vettedAt: { lte: preparedAt }, extractedText: { not: null }, OR: [{ countryId: scope.countryId }, { countryId: null }] },
+    select: { ref: true },
+  });
+  const { passages } = await loadPassages(scope, vetted.map((d) => d.ref));
+  const docRefs = [...new Set(passages.map((p) => p.docRef))];
+  const [decided, draftsReplaced] = await Promise.all([
+    prisma.fpInsight.findMany({ where: { countryId: scope.countryId, status: { in: ["PUBLISHED", "REJECTED"] } }, select: { headline: true, status: true } }),
+    prisma.fpInsight.count({ where: { countryId: scope.countryId, status: "DRAFT" } }),
+  ]);
+  const key = (h: string) => h.trim().toLowerCase();
+  const raw: RawInsight[] = [];
+  const out: InsightsPreview = { country: scope.name, keep: [], left: [], draftsReplaced };
+  for (const r of file.insights as RawInsight[]) {
+    const headline = r.headline.trim().slice(0, 300) || "(no headline)";
+    const before = decided.find((d) => key(d.headline) === key(headline));
+    if (before) {
+      out.left.push({ headline, reason: before.status === "PUBLISHED" ? "Already published." : "Rejected before." });
+      continue;
+    }
+    const { insights } = checkInsights([r], passages, []);
+    if (!insights.length) {
+      out.left.push({ headline, reason: "Its text is incomplete, or its quotes weren't found in the vetted evidence." });
+      continue;
+    }
+    raw.push(r);
+    out.keep.push({ headline, warnings: insights[0].warnings });
+  }
+  if (!memberId || !raw.length) return out;
+
+  const run = await prisma.fpInsightRun.create({ data: { countryId: scope.countryId, status: "RUNNING", docRefs, startedById: memberId, startedAt: preparedAt } });
+  try {
+    await saveInsights(run.id, scope, docRefs, raw, "Claude app (loaded file)");
+  } catch (err) {
+    // Leave the previous drafts as they were.
+    await prisma.fpInsight.deleteMany({ where: { runId: run.id, status: "DRAFT" } });
+    await fail(run.id, "The loaded insights couldn't be saved.");
+    throw err;
+  }
+  return out;
 }
 
 /** Schedule: sends a background analysis for each country with newly vetted evidence. */

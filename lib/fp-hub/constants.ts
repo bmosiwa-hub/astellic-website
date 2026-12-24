@@ -87,6 +87,9 @@ export const INITIAL_WORKSPACES = 6;
 
 // ── Insights ──────────────────────────────────────────────────────────────────
 
+/** Marks review-list entries that came from a loaded file rather than the hub's own search. */
+export const LOADED_TOPIC = "Loaded list";
+
 /** Topics insights are organised by, in display order. */
 export const INSIGHT_THEMES: Record<string, string> = {
   BUDGET: "Government budgets",

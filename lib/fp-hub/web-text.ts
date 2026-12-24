@@ -24,6 +24,8 @@ export interface LinkText {
 }
 
 export class LinkReadError extends Error {}
+/** The address itself is unusable: no such website, or not a public one. */
+class BadAddressError extends LinkReadError {}
 
 function privateAddress(ip: string): boolean {
   if (isIP(ip) === 6) {
@@ -40,22 +42,22 @@ function privateAddress(ip: string): boolean {
 }
 
 async function checkHost(url: URL): Promise<void> {
-  if (url.protocol !== "https:" && url.protocol !== "http:") throw new LinkReadError("Only http:// and https:// links can be read.");
-  if (url.username || url.password) throw new LinkReadError("Links with a user name or password can't be read.");
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw new BadAddressError("Only http:// and https:// links can be read.");
+  if (url.username || url.password) throw new BadAddressError("Links with a user name or password can't be read.");
   const host = url.hostname.replace(/^\[|\]$/g, "");
-  if (/^localhost$|\.local$|\.internal$/i.test(host)) throw new LinkReadError("That address is not a public website.");
+  if (/^localhost$|\.local$|\.internal$/i.test(host)) throw new BadAddressError("That address is not a public website.");
   const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => []);
-  if (!addrs.length) throw new LinkReadError(`Couldn't find the website ${host}.`);
-  if (addrs.some((a) => privateAddress(a.address))) throw new LinkReadError("That address is not a public website.");
+  if (!addrs.length) throw new BadAddressError(`Couldn't find the website ${host}.`);
+  if (addrs.some((a) => privateAddress(a.address))) throw new BadAddressError("That address is not a public website.");
 }
 
-async function fetchChecked(raw: string): Promise<{ res: Response; url: string }> {
+async function fetchChecked(raw: string, timeoutMs = TIMEOUT_MS): Promise<{ res: Response; url: string }> {
   let url = new URL(raw);
   for (let hop = 0; hop < 6; hop++) {
     await checkHost(url);
     const res = await fetch(url, {
       redirect: "manual",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       headers: { "User-Agent": "Mozilla/5.0 (compatible; AstellicEvidenceReader/1.0)", Accept: "text/html,application/pdf;q=0.9,*/*;q=0.5" },
     });
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
@@ -150,6 +152,21 @@ export async function fetchPublic(rawUrl: string, maxBytes = MAX_BYTES): Promise
   const buf = await readBody(res);
   if (buf.length > maxBytes) throw new LinkReadError("The file is too large.");
   return { buf, type: (res.headers.get("content-type") ?? "").toLowerCase(), finalUrl };
+}
+
+/**
+ * Whether a link leads anywhere. "missing": no such website or page, or not a
+ * public address. "unclear": the site refused, failed or was too slow, which
+ * official sites often do to automated visits.
+ */
+export async function linkStatus(rawUrl: string): Promise<"ok" | "missing" | "unclear"> {
+  try {
+    const { res } = await fetchChecked(rawUrl, 8_000);
+    await res.body?.cancel().catch(() => {});
+    return res.ok ? "ok" : res.status === 404 || res.status === 410 ? "missing" : "unclear";
+  } catch (err) {
+    return err instanceof BadAddressError ? "missing" : "unclear";
+  }
 }
 
 /** The preview image a web page declares (og:image, twitter:image), as an absolute URL. */

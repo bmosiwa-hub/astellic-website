@@ -14,6 +14,7 @@
     "fp-hub:setup-db": "npx tsx scripts/fp-hub/setup-db.ts",
     "fp-hub:update-db": "npx tsx scripts/fp-hub/update-db.ts",
     "fp-hub:update-live": "npx tsx scripts/fp-hub/update-db.ts --live --apply",
+    "fp-hub:reset-password": "npx tsx scripts/fp-hub/reset-password.ts",
     "typecheck": "tsc --noEmit"
   },
   "prisma": {

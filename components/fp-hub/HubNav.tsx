@@ -12,10 +12,12 @@ export interface HubNavProps {
   countries: { id: string; label: string; isPilot: boolean }[];
   admin: { href: string; label: string }[];
   upcoming: string[];
+  /** May load prepared files (administrators). */
+  canLoad: boolean;
   user: { name: string; role: string };
 }
 
-export default function HubNav({ countries, admin, upcoming, user }: HubNavProps) {
+export default function HubNav({ countries, admin, upcoming, canLoad, user }: HubNavProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -65,6 +67,7 @@ export default function HubNav({ countries, admin, upcoming, user }: HubNavProps
         {link(`${BASE}/discovery`, "Vet evidence")}
         {link(`${BASE}/documents/new`, "Upload evidence")}
         {link(`${BASE}/insights`, "Insights")}
+        {canLoad && link(`${BASE}/load`, "Load files")}
         {link(`${BASE}/ask`, "Ask the evidence")}
         {link(`${BASE}/search`, "Search online")}
         {link(`${BASE}/documents`, "All evidence")}
