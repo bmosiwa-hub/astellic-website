@@ -4,6 +4,9 @@
  *
  *   npx tsx scripts/fp-hub/update-db.ts            show what would change, change nothing
  *   npx tsx scripts/fp-hub/update-db.ts --apply    apply it (one transaction)
+ *   npm run fp-hub:update-live                     ask for the live connection string (hidden), then apply
+ *
+ * Without --live it uses FP_HUB_DATABASE_URL, which .env.local sets to the LOCAL test database.
  *
  * Only additions are applied. If the difference would drop or rename anything
  * (a table, column, constraint or type value), it stops and changes nothing,
@@ -14,7 +17,7 @@
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { Client } from "pg";
-import { destructive } from "../../lib/fp-hub/db-diff";
+import { destructive, liveHubUrl } from "../../lib/fp-hub/db-diff";
 
 if (existsSync(".env.local")) {
   for (const line of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
@@ -24,9 +27,40 @@ if (existsSync(".env.local")) {
 }
 
 const APPLY = process.argv.includes("--apply");
+const LIVE = process.argv.includes("--live");
+
+function askHidden(question: string): Promise<string> {
+  const stdin = process.stdin;
+  if (!stdin.isTTY) throw new Error("Run this in an interactive terminal: the password is typed at a prompt, never passed as an argument.");
+  process.stdout.write(question);
+  return new Promise((resolve, reject) => {
+    let buf = "";
+    const done = (fn: () => void) => {
+      stdin.setRawMode(false);
+      stdin.pause();
+      stdin.off("data", onData);
+      process.stdout.write("\n");
+      fn();
+    };
+    const onData = (chunk: string) => {
+      for (const c of chunk) {
+        if (c === "\r" || c === "\n") return done(() => resolve(buf));
+        if (c === "\u0003") return done(() => reject(new Error("Cancelled.")));
+        if (c === "\u007f" || c === "\b") buf = buf.slice(0, -1);
+        else buf += c;
+      }
+    };
+    stdin.setRawMode(true);
+    stdin.setEncoding("utf8");
+    stdin.resume();
+    stdin.on("data", onData);
+  });
+}
 
 async function main() {
-  const url = process.env.FP_HUB_DATABASE_URL?.trim().replace(/^["']|["']$/g, "");
+  const url = LIVE
+    ? liveHubUrl(await askHidden("Paste the LIVE hub connection string (it stays hidden), then press Enter: "), process.env.FP_HUB_DATABASE_URL, process.env.DATABASE_URL)
+    : process.env.FP_HUB_DATABASE_URL?.trim().replace(/^["']|["']$/g, "");
   if (!url) throw new Error("FP_HUB_DATABASE_URL is not set.");
   if (url === process.env.DATABASE_URL?.trim()) throw new Error("FP_HUB_DATABASE_URL is the website's database. The hub needs its own.");
   if (!/^postgres(ql)?:\/\//.test(url)) throw new Error(`FP_HUB_DATABASE_URL must start with postgresql:// (it starts with "${url.slice(0, 12)}...").`);

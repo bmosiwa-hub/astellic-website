@@ -133,14 +133,15 @@ merge into `master`; Vercel deploys to www.astellic.com.
 The hub database is set up from `prisma/schema.prisma` plus
 `prisma/fp-hub-db/rules.sql`; it doesn't use `prisma migrate`. When a code
 change adds hub tables or columns, update the hub database **before** the code
-goes live, with the hub connection string set as in step 3:
+goes live:
 
 ```powershell
-npm.cmd run fp-hub:update-db
-npm.cmd run fp-hub:update-db -- --apply
+npm.cmd run fp-hub:update-live
 ```
 
-The first shows what would change; the second applies it in one transaction.
+It asks for the live connection string (hidden as you paste), refuses the local
+test database, and applies the change in one transaction. (`fp-hub:update-db`
+without a connection string set updates the **local** database only.)
 It applies additions only: if anything would be dropped or renamed it stops
 and changes nothing.
 

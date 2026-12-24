@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkReport, normUrl, scanSearchContent } from "@/lib/fp-hub/ai-research";
-import { destructive } from "@/lib/fp-hub/db-diff";
+import { destructive, liveHubUrl } from "@/lib/fp-hub/db-diff";
 import { buildTasks, taskSpec } from "@/lib/fp-hub/discovery";
 import { pageImage } from "@/lib/fp-hub/web-text";
 
@@ -85,5 +85,21 @@ describe("database update safety", () => {
     expect(destructive(`ALTER TABLE "A" RENAME COLUMN "b" TO "c";\n`)).toHaveLength(1);
     expect(destructive(`ALTER TABLE "A" ALTER COLUMN "b" SET NOT NULL;\n`)).toHaveLength(1);
     expect(destructive(`DROP TABLE "A";\n`)).toHaveLength(1);
+  });
+});
+
+describe("live hub connection string", () => {
+  const local = "postgresql://u:p@ep-local-pooler.neon.tech/fphub_local";
+  const site = "postgresql://u:p@ep-local.neon.tech/neondb";
+  it("accepts the string alone or as copied from an env snippet", () => {
+    const live = "postgresql://u:p@ep-live.neon.tech/neondb?sslmode=require";
+    expect(liveHubUrl(` ${live} `, local, site)).toBe(live);
+    expect(liveHubUrl(`DATABASE_URL="${live}"`, local, site)).toBe(live);
+  });
+  it("refuses the local and website databases, pooled or not, and masked or wrong values", () => {
+    expect(() => liveHubUrl("postgresql://u:p@ep-local.neon.tech/fphub_local", local, site)).toThrow("local test");
+    expect(() => liveHubUrl("postgresql://u:p@ep-local-pooler.neon.tech/neondb", local, site)).toThrow("website");
+    expect(() => liveHubUrl("postgresql://u:*****@ep-live.neon.tech/neondb", local, site)).toThrow("Show secret");
+    expect(() => liveHubUrl("hello", local, site)).toThrow("connection string");
   });
 });

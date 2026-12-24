@@ -13,6 +13,7 @@
     "fp-hub:seed": "ts-node -P prisma/tsconfig.seed.json prisma/seed-fp-hub.ts",
     "fp-hub:setup-db": "npx tsx scripts/fp-hub/setup-db.ts",
     "fp-hub:update-db": "npx tsx scripts/fp-hub/update-db.ts",
+    "fp-hub:update-live": "npx tsx scripts/fp-hub/update-db.ts --live --apply",
     "typecheck": "tsc --noEmit"
   },
   "prisma": {
