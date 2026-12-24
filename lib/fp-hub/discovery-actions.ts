@@ -1,8 +1,9 @@
 "use server";
 
 /**
- * Review list for documents found by discovery: accept (into the library and
- * the public site) or reject (hidden, and never suggested again).
+ * Vetting: an administrator decides which evidence the hub may analyse.
+ * Found online: accept (becomes vetted evidence) or reject (hidden, never
+ * suggested again). Uploaded or added by hand: approve or withdraw.
  */
 import { revalidatePath } from "next/cache";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
@@ -18,7 +19,7 @@ export async function acceptCandidate(id: string): Promise<DecisionResult> {
   if (!c) return { ok: false, error: "That document is no longer in the list." };
   let actor;
   try {
-    actor = await requireFp("data.review", c.countryId);
+    actor = await requireFp("evidence.vet", c.countryId);
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
@@ -31,7 +32,7 @@ export async function acceptCandidate(id: string): Promise<DecisionResult> {
     let thumb = c.thumbnailPath;
     if (!thumb && c.thumbnailStatus !== "NONE") thumb = (await storeThumbnail(`cand-${c.id}`, c.url)).path;
     const doc = existing
-      ? await prisma.fpSourceDocument.update({ where: { id: existing.id }, data: { publicListed: !existing.confidential, thumbnailPath: existing.thumbnailPath ?? thumb } })
+      ? await prisma.fpSourceDocument.update({ where: { id: existing.id }, data: { ...(existing.confidential ? {} : { publicListed: true, vettedAt: new Date(), vettedById: actor.memberId }), thumbnailPath: existing.thumbnailPath ?? thumb } })
       : await createWebDocument(actor, {
           url: c.url,
           title: c.title,
@@ -40,12 +41,12 @@ export async function acceptCandidate(id: string): Promise<DecisionResult> {
           docType: c.docType,
           countryId: c.countryId,
           notes: `Found by ${c.topic ? `automatic search (${c.topic})` : "automatic search"} and accepted by ${actor.name} on ${new Date().toISOString().slice(0, 10)}. Title, publisher and year come from search results: check them against the document.`,
-          publicListed: true,
+          vetted: true,
           thumbnailPath: thumb,
           origin: "discovery",
         });
     await prisma.fpCandidate.update({ where: { id: c.id }, data: { documentId: doc.id } });
-    await fpAudit(actor, { action: "UPDATE", entityType: "FpCandidate", entityId: c.id, detail: `Accepted ${c.url} as ${doc.ref} (public)` });
+    await fpAudit(actor, { action: "UPDATE", entityType: "FpCandidate", entityId: c.id, detail: `Accepted ${c.url} as ${doc.ref} (vetted)` });
     revalidatePath(FP_BASE_PATH, "layout");
     revalidatePath(FP_PUBLIC_PATH);
     return { ok: true, ref: doc.ref, id: doc.id };
@@ -61,7 +62,7 @@ export async function rejectCandidate(id: string, reason: string): Promise<Decis
   if (!c) return { ok: false, error: "That document is no longer in the list." };
   let actor;
   try {
-    actor = await requireFp("data.review", c.countryId);
+    actor = await requireFp("evidence.vet", c.countryId);
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
@@ -75,16 +76,27 @@ export async function rejectCandidate(id: string, reason: string): Promise<Decis
   return { ok: true };
 }
 
-/** Shows or hides a library document on the public site (never a confidential one). */
-export async function setPublicListing(f: FormData): Promise<void> {
-  const id = String(f.get("id") ?? "");
-  const on = f.get("on") === "1";
-  const doc = await prisma.fpSourceDocument.findUnique({ where: { id } });
-  if (!doc || doc.deletedAt) return;
-  const actor = await requireFp("data.review", doc.countryId);
-  if (on && doc.confidential) return;
-  await prisma.fpSourceDocument.update({ where: { id }, data: { publicListed: on } });
-  await fpAudit(actor, { action: "UPDATE", entityType: "FpSourceDocument", entityId: id, detail: on ? "Shown on the public site" : "Removed from the public site" });
-  revalidatePath(`${FP_BASE_PATH}/documents/${id}`);
-  revalidatePath(FP_PUBLIC_PATH);
+/** Approves a library document for analysis, or withdraws it. Insights citing withdrawn evidence leave the public hub at once. */
+export async function vetDocument(id: string, approve: boolean): Promise<DecisionResult> {
+  const doc = await prisma.fpSourceDocument.findUnique({ where: { id: String(id) } });
+  if (!doc || doc.deletedAt) return { ok: false, error: "That document is no longer in the hub." };
+  let actor;
+  try {
+    actor = await requireFp("evidence.vet", doc.countryId);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  if (approve && doc.confidential) return { ok: false, error: "Marked confidential, so it can't feed public insights. Untick Confidential under Edit details first if that's wrong." };
+  await prisma.fpSourceDocument.update({
+    where: { id: doc.id },
+    data: approve ? { vettedAt: new Date(), vettedById: actor.memberId, publicListed: true } : { vettedAt: null, vettedById: null, publicListed: false },
+  });
+  await fpAudit(actor, { action: "UPDATE", entityType: "FpSourceDocument", entityId: doc.id, detail: approve ? `Vetted ${doc.ref} for analysis` : `Withdrew ${doc.ref} from analysis` });
+  revalidatePath(FP_BASE_PATH, "layout");
+  revalidatePath(FP_PUBLIC_PATH, "layout");
+  return { ok: true, ref: doc.ref, id: doc.id };
+}
+
+export async function vetDocumentForm(f: FormData): Promise<void> {
+  await vetDocument(String(f.get("id") ?? ""), f.get("on") === "1");
 }

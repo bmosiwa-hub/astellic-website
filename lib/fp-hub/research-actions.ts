@@ -43,7 +43,7 @@ export async function addFoundSource(input: AddFoundInput): Promise<AddFoundResu
     docType: String(input.docType ?? ""),
     countryId,
     notes: `Found by online search on ${new Date().toISOString().slice(0, 10)} for: "${String(input.request ?? "").slice(0, 500)}". Title, publisher and year come from the search results: check them against the document.`,
-    publicListed: false,
+    vetted: false,
     origin: "online search",
   });
   revalidatePath(FP_BASE_PATH, "layout");

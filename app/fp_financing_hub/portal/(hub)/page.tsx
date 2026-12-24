@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Flash, Notice, PageHeader, Pill, ProgressRow, Stat } from "@/components/fp-hub/ui";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { FP_BASE_PATH } from "@/lib/fp-hub/constants";
+import { fpDb as prisma } from "@/lib/fp-hub/db";
+import { VETTED_WHERE } from "@/lib/fp-hub/insight-engine";
 import { countrySummaries } from "@/lib/fp-hub/queries";
 
 export const metadata = { title: "Dashboard" };
@@ -10,6 +12,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const actor = await requireFpPage();
   const sp = await searchParams;
   const countries = await countrySummaries(actor.scope);
+
+  const [found, uploaded, vetted, drafts, published] = await Promise.all([
+    prisma.fpCandidate.count({ where: { status: "PENDING" } }),
+    prisma.fpSourceDocument.count({ where: { vettedAt: null, deletedAt: null } }),
+    prisma.fpSourceDocument.count({ where: VETTED_WHERE }),
+    prisma.fpInsight.count({ where: { status: "DRAFT" } }),
+    prisma.fpInsight.count({ where: { status: "PUBLISHED" } }),
+  ]);
+  const steps = [
+    { label: "Vet evidence", value: found + uploaded, note: `${found} found online, ${uploaded} uploaded, waiting for you`, href: `${FP_BASE_PATH}/discovery` },
+    { label: "Vetted evidence", value: vetted, note: "documents the hub can analyse", href: `${FP_BASE_PATH}/documents` },
+    { label: "Draft insights", value: drafts, note: "to check and publish", href: `${FP_BASE_PATH}/insights` },
+    { label: "Published insights", value: published, note: "on the public hub", href: `${FP_BASE_PATH}/insights?show=published` },
+  ];
 
   const sum = (key: string, f: "done" | "total") =>
     countries.reduce((a, c) => a + (c.measures.find((m) => m.key === key)?.[f] ?? 0), 0);
@@ -21,11 +37,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Assignment dashboard"
-        description="Family planning financing assessment across six country workspaces. Figures appear only once the underlying data have been validated against their sources."
+        title="FP financing intelligence"
+        description="The hub searches the web and takes your uploads, you vet the evidence, and it analyses what you approve into insights."
       />
       <Flash ok={sp.ok} err={sp.err} />
 
+      <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {steps.map((s, n) => (
+          <li key={s.label}>
+            <Link href={s.href} className="block h-full rounded-lg border border-gray-200 bg-white p-4 hover:border-brand-navy">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-teal">
+                {n + 1}. {s.label}
+              </p>
+              <p className="mt-1 text-2xl font-bold text-brand-navy">{s.value}</p>
+              <p className="text-xs text-brand-muted">{s.note}</p>
+            </Link>
+          </li>
+        ))}
+      </ol>
+
+      <h2 className="border-t border-gray-200 pt-6 text-lg font-bold text-brand-navy">Country assessments</h2>
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Stat label={`Workspaces (${confirmed} confirmed)`} value={countries.length} />
         <Stat label="Diagnostic sections drafted" value={`${sectionsDone} / ${sectionsTotal}`} />

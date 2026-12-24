@@ -1,16 +1,17 @@
 import Link from "next/link";
 import CandidateList from "@/components/fp-hub/CandidateList";
+import VetUploads from "@/components/fp-hub/VetUploads";
 import DeepSearchPanel from "@/components/fp-hub/DeepSearchPanel";
 import { Notice, PageHeader, Panel, fmtDate } from "@/components/fp-hub/ui";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { fpAiConfigured } from "@/lib/fp-hub/ai-extract";
 import { requireFpPage } from "@/lib/fp-hub/auth";
-import { DOC_TYPE_LABELS, FP_BASE_PATH, FP_PUBLIC_PATH } from "@/lib/fp-hub/constants";
+import { DOC_TYPE_LABELS, FP_BASE_PATH } from "@/lib/fp-hub/constants";
 import { collectWeeklyRuns, type DiscoveryTask } from "@/lib/fp-hub/discovery";
 import { aiAssistAllowed, can, countryFilter } from "@/lib/fp-hub/permissions";
 import { countryLabel, visibleCountries } from "@/lib/fp-hub/queries";
 
-export const metadata = { title: "New documents" };
+export const metadata = { title: "Vet evidence" };
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
@@ -39,16 +40,22 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
   const countryId = sp.country && countries.some((c) => c.id === sp.country) ? sp.country : sp.country === "global" ? "global" : "";
   const where =
     countryId === "global" ? { countryId: null } : countryId ? { countryId } : actor.scope.allCountries ? {} : { OR: [countryFilter(actor.scope), { countryId: null }] };
-  const [pending, runs, counts] = await Promise.all([
+  const [pending, runs, counts, uploads] = await Promise.all([
     prisma.fpCandidate.findMany({ where: { status: "PENDING", ...where }, orderBy: { createdAt: "desc" }, take: 300, include: { country: true } }),
     prisma.fpDiscoveryRun.findMany({ orderBy: { startedAt: "desc" }, take: 6 }),
     prisma.fpCandidate.groupBy({ by: ["status"], _count: true }),
+    prisma.fpSourceDocument.findMany({
+      where: { vettedAt: null, deletedAt: null, ...where },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      select: { id: true, ref: true, title: true, publisher: true, publicationYear: true, confidential: true, textStatus: true, createdAt: true, country: true, uploadedBy: { select: { user: { select: { name: true } } } } },
+    }),
   ]);
   const count = (s: string) => counts.find((c) => c.status === s)?._count ?? 0;
   const gate = aiAssistAllowed(actor, configured, "search");
   const lastManual = runs.find((r) => r.trigger === "MANUAL" && r.status === "RUNNING" && r.startedById === actor.memberId);
   const resume = lastManual ? { id: lastManual.id, tasks: lastManual.tasks as unknown as DiscoveryTask[] } : null;
-  const canDecide = can(actor.role, "data.review");
+  const canDecide = can(actor.role, "evidence.vet");
   const tab = (id: string, label: string) => (
     <Link
       key={id || "all"}
@@ -62,15 +69,15 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-6">
       <PageHeader
-        title="New documents"
+        title="Vet evidence"
         description={
           <>
             Every Monday at 08:00 (Central Africa time) the hub searches the web in depth for new evidence on family planning financing, for each named country and globally.
-            What it finds waits here. <strong>Accept</strong> adds a document to the evidence library and the{" "}
-            <Link href={FP_PUBLIC_PATH} className="text-brand-teal hover:underline">
-              public library
+            What it finds, and what your team uploads, waits here until an administrator vets it. Only vetted evidence is analysed into{" "}
+            <Link href={`${FP_BASE_PATH}/insights`} className="text-brand-teal hover:underline">
+              insights
             </Link>
-            ; <strong>Reject</strong> removes it from this list, and it won&rsquo;t be suggested again.
+            . Rejected documents aren&rsquo;t suggested again.
           </>
         }
       />
@@ -101,13 +108,30 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
         </div>
       </Panel>
 
-      <Panel title={`Waiting for review (${count("PENDING")})`}>
+      {uploads.length > 0 && (
+        <Panel title={`Uploaded or added by your team (${uploads.length} waiting)`}>
+          <VetUploads
+            base={FP_BASE_PATH}
+            canDecide={canDecide}
+            items={uploads.map((d) => ({
+              id: d.id,
+              ref: d.ref,
+              title: d.title,
+              detail: [d.publisher, d.publicationYear, d.country ? countryLabel(d.country) : "Global", `added ${fmtDate(d.createdAt)} by ${d.uploadedBy.user.name}`].filter(Boolean).join(" · "),
+              confidential: d.confidential,
+              readable: d.textStatus === "OK" || d.textStatus === "PARTIAL",
+            }))}
+          />
+        </Panel>
+      )}
+
+      <Panel title={`Found online (${count("PENDING")} waiting)`}>
         <div className="mb-4 flex flex-wrap gap-2">
           {tab("", "All")}
           {countries.filter((c) => c.name).map((c) => tab(c.id, countryLabel(c)))}
           {tab("global", "Global")}
         </div>
-        {!canDecide && <p className="mb-3 text-xs text-brand-muted">Only reviewers and administrators can accept or reject documents.</p>}
+        {!canDecide && <p className="mb-3 text-xs text-brand-muted">Only administrators can vet evidence.</p>}
         <CandidateList
           items={pending.map((c) => ({
             id: c.id,

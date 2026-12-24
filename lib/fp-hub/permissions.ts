@@ -12,6 +12,7 @@ export type FpCapability =
   | "evidence.extract" // run AI extraction (also needs per-document AI consent)
   | "data.edit" // create / edit draft records, narratives, assessments, stakeholders
   | "data.review" // approve / amend / reject extracts and financing records
+  | "evidence.vet" // decide which evidence is analysed, and publish insights
   | "report.generate"
   | "report.export"
   | "country.manage" // create, rename, confirm, archive country workspaces
@@ -30,6 +31,7 @@ const GRANTS: Record<FpRoleName, FpCapability[]> = {
     "evidence.extract",
     "data.edit",
     "data.review",
+    "evidence.vet",
     "report.generate",
     "report.export",
     "country.manage",

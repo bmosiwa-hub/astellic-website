@@ -83,6 +83,17 @@ export interface AiRunResult {
 
 export class AiRunError extends Error {}
 
+/** A plain explanation of an AI service failure, or null if it wasn't one. */
+export function aiErrorMessage(err: unknown): string | null {
+  if (err instanceof AiRunError) return err.message;
+  if (err instanceof Anthropic.AuthenticationError) return "The AI service rejected the server's credentials. An administrator needs to check ANTHROPIC_API_KEY.";
+  if (err instanceof Anthropic.APIError && /credit balance/i.test(err.message)) return "The Anthropic API account has run out of credit. Add credit under Billing at platform.claude.com, then try again.";
+  if (err instanceof Anthropic.RateLimitError) return "The AI service is busy. Wait a minute and try again.";
+  if (err instanceof Anthropic.APIConnectionError) return "Couldn't reach the AI service. Try again.";
+  if (err instanceof Anthropic.APIError) return `The AI service returned an error (${err.status ?? "unknown"}). Try again.`;
+  return null;
+}
+
 export async function runAiExtraction(batch: Segment[], doc: { title: string; publisher: string | null; reportingPeriod: string | null; country: string | null }): Promise<AiRunResult> {
   const esc = (s: string) => s.replace(/</g, "‹");
   const parts = batch.map((s) => `<part label="${esc(s.locator)}">\n${esc(s.text)}\n</part>`).join("\n");
@@ -108,10 +119,8 @@ export async function runAiExtraction(batch: Segment[], doc: { title: string; pu
       messages: [{ role: "user", content: `<document>\n${esc(header)}\n${parts}\n</document>\n\nList the evidence items in these parts.` }],
     });
   } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError) throw new AiRunError("The AI service rejected the server's credentials. An administrator needs to check ANTHROPIC_API_KEY.");
-    if (err instanceof Anthropic.RateLimitError) throw new AiRunError("The AI service is busy. Wait a minute and try this batch again.");
-    if (err instanceof Anthropic.APIConnectionError) throw new AiRunError("Couldn't reach the AI service. Try this batch again.");
-    if (err instanceof Anthropic.APIError) throw new AiRunError(`The AI service returned an error (${err.status ?? "unknown"}). Try this batch again.`);
+    const message = aiErrorMessage(err);
+    if (message) throw new AiRunError(message);
     throw err;
   }
   if (res.stop_reason === "refusal") throw new AiRunError("The AI service declined to process this batch. Record its evidence manually.");

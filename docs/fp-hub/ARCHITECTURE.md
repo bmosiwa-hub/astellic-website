@@ -1,7 +1,8 @@
 # FP Financing Hub — architecture and build plan
 
 Astellic Family Planning Financing Intelligence Platform, served at
-`https://www.astellic.com/fp_financing_hub`: a public evidence library there, and
+`https://www.astellic.com/fp_financing_hub`: a public intelligence hub (insights with
+their sources) there, and
 the private portal (sign-in only) at `/fp_financing_hub/portal`.
 
 ## 1. Decision: a module inside the Astellic website, not a separate Supabase app
@@ -39,7 +40,7 @@ columns to and drops nothing from existing tables.
 ## 2. Modules → code
 
 ```
-app/fp_financing_hub/(public)/   public evidence library (no sign-in): /fp_financing_hub, /sources/[ref]
+app/fp_financing_hub/(public)/   public hub (no sign-in): insights at /fp_financing_hub, evidence at /sources and /sources/[ref]
 app/fp_financing_hub/portal/     portal pages (all behind sign-in); paths below are under portal/(hub)/
   page.tsx                       Module 1  master dashboard
   countries/[id]/[section]       Module 2  country workspace (15 sections)
@@ -66,7 +67,7 @@ prisma/migrations/20261218000000_fp_financing_hub   ✅ additive migration
 tests/fp-hub.test.ts                                 ✅ 32 tests
 ```
 
-## 3. Data model (30 tables)
+## 3. Data model (32 tables)
 
 ```
 User 1─1 FpMember ─< FpCountryAccess >─ FpCountry
@@ -124,7 +125,7 @@ FP_HUB_DATABASE_URL=      # the hub's OWN Postgres database (required; never the
 FP_HUB_BLOB_TOKEN=        # dedicated PRIVATE Vercel Blob store (required in production)
 FP_HUB_AI_ENABLED=false   # master switch; AI calls are refused while false
 FP_HUB_AI_MODEL=          # Claude model id for extraction
-FP_HUB_INDEXING=          # "true" lets search engines index the public library (off until launch)
+FP_HUB_INDEXING=          # "true" lets search engines index the public hub (off until launch)
 CRON_SECRET=              # Vercel sends it with scheduled jobs; the weekly search refuses requests without it
 ```
 
@@ -284,7 +285,40 @@ link), **Search online** and **Ask the evidence**.
   UNICEF 2024/25 brief read all 12 pages. A question on budget trends and
   releases used 6 documents and 38 entries; all quotes verified.
 
-### Automatic discovery and the public library
+### Vetting, analysis and insights
+
+The hub's main flow: **search or upload → an administrator vets → the hub
+analyses → an administrator publishes → the public hub**.
+
+- **Vetting** (`evidence.vet`, administrators only). *Vet evidence* lists
+  documents found online (accept or reject) and documents uploaded or added by
+  hand (approve). Either sets `vettedAt`/`vettedById` and lists the document
+  as a public source. Confidential documents can't be vetted for insights. A
+  document's page has *Approve for / Withdraw from analysis*.
+- **Analysis** (`lib/fp-hub/insight-engine.ts`). Only vetted, non-confidential
+  documents with readable text are sent to the AI service. Each named country is
+  analysed from its own documents plus the parts of global ones that name it;
+  "Global" uses global documents. *Insights → Analyse now* runs live (1 to 4
+  minutes); the daily job sends newly vetted evidence as a background batch and
+  collects finished ones.
+- **Checks** (`lib/fp-hub/insights.ts`). A finding needs at least one quote found
+  word for word at its stated location, or it is discarded. Numbers that are in
+  none of the insight's quotes raise a warning. A chart is removed unless every
+  value is in its own verified quote. Whether figures are truly comparable
+  (scope, stage, currency) is instructed to the AI but only a person can confirm.
+- **Publishing.** Insights are drafts (`INS-00001`) until an administrator edits,
+  publishes or rejects them. *Publish all* skips those with warnings. A new
+  analysis replaces that country's old drafts, is told what is already published
+  or was rejected, and can propose an update that supersedes a published insight.
+- **Public rule.** An insight is public only while it is published and every
+  document it cites is still vetted. Withdrawing a document hides its insights
+  at once.
+- **Cost.** One analysis sends up to about 300,000 characters (roughly 75,000
+  tokens), so well under US$1 at Opus 5.5 prices; the daily job costs nothing
+  when nothing new has been vetted. When the Anthropic account has no credit,
+  searches and analyses fail with a message saying so.
+
+### Automatic discovery and public sources
 
 - **Weekly search.** Vercel runs `/api/fp-hub/discovery/weekly` every Monday at
   06:00 UTC (08:00 Central Africa time). It sends one targeted deep search per
@@ -296,9 +330,9 @@ link), **Search online** and **Ask the evidence**.
   months, and is given the links already known so it looks for new ones. A run
   is skipped if one started in the last 6 days. `lib/fp-hub/discovery.ts`.
 - **Collecting.** `/api/fp-hub/discovery/collect` (daily 08:00 UTC) and opening
-  *New documents* both add finished batches to the review list. A batch still
+  *Vet evidence* both add finished batches to the vetting list. A batch still
   unfinished after two days is marked failed.
-- **Deep search button.** *New documents → Run deep search now* runs the same
+- **Deep search button.** *Vet evidence → Run deep search now* runs the same
   searches immediately, one per request from the browser (progress shown; can be
   stopped and continued). Needs *May use AI* and `FP_HUB_AI_ENABLED`.
 - **Checks.** Only links that appeared in the actual web search results are kept
@@ -306,18 +340,16 @@ link), **Search online** and **Ask the evidence**.
   suggested (pending, accepted or rejected) are skipped, so a rejected document
   is never suggested again. Titles, years and key points come from search
   results and are labelled as such.
-- **Review.** Reviewers and administrators (`data.review`) accept or reject.
-  *Accept* creates a public web-link document (`publicListed`, not
-  confidential), reads its text, and keeps its cover. *Reject* hides it.
-  Accepted documents are ordinary library documents: evidence is recorded and
-  validated from them as usual. A document's page has *Show on / Remove from the
-  public library* (never for confidential documents).
+- **Accepting** creates a vetted web-link document (`publicListed`, not
+  confidential), reads its text, and keeps its cover. Pages that block automated
+  reading are accepted without text and can't be analysed until a copy is
+  uploaded; the Insights page counts them. *Reject* hides a document.
 - **Covers.** First page of a PDF (PDF.js on `@napi-rs/canvas`) or the page's
   `og:image`, made on first view, stored in the hub's private Blob store and
   served through hub routes. Otherwise a designed cover.
-- **Public library.** `/fp_financing_hub` lists documents that are public, not
-  confidential and not removed, with links to the originals. Each document page
-  shows only validated evidence (Approved or Amended), with its location and
+- **Sources.** `/fp_financing_hub/sources` lists vetted documents that are not
+  confidential or removed, with links to the originals. Each document page shows
+  the insights that cite it, and only validated evidence (Approved or Amended), with its location and
   quote; pending, rejected and superseded entries never appear. Kept out of
   search engines until `FP_HUB_INDEXING=true`. Old portal addresses redirect to
   `/fp_financing_hub/portal/...`.
@@ -369,5 +401,5 @@ See [DEPLOYMENT.md](DEPLOYMENT.md). In short: back up production, set
 (the shared sign-in reads `FpMember`, and preview deployments use the production
 database), seed with `--grant`, then push and merge to `master`.
 `/fp_financing_hub/portal` is excluded from `robots` and every portal page
-requires sign-in. The public library is open but marked `noindex` until
+requires sign-in. The public hub is open but marked `noindex` until
 `FP_HUB_INDEXING=true`.

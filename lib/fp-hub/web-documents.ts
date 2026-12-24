@@ -17,7 +17,8 @@ export interface WebDocInput {
   docType: string;
   countryId: string | null;
   notes: string;
-  publicListed: boolean;
+  // Vetted by the acting administrator: analysed and shown as a public source.
+  vetted: boolean;
   thumbnailPath?: string | null;
   origin: string;
 }
@@ -40,7 +41,9 @@ export async function createWebDocument(actor: FpActor, input: WebDocInput) {
           sourceUrl: input.url,
           // Found on the open web: not client material.
           confidential: false,
-          publicListed: input.publicListed,
+          publicListed: input.vetted,
+          vettedAt: input.vetted ? new Date() : null,
+          vettedById: input.vetted ? actor.memberId : null,
           thumbnailPath: input.thumbnailPath ?? null,
           notes: input.notes.slice(0, 4000),
           ...text,
@@ -52,7 +55,7 @@ export async function createWebDocument(actor: FpActor, input: WebDocInput) {
     action: "CREATE",
     entityType: "FpSourceDocument",
     entityId: doc.id,
-    newValue: { ref: doc.ref, title: doc.title, sourceUrl: input.url, countryId: input.countryId, origin: input.origin, publicListed: input.publicListed, textStatus: text.textStatus },
+    newValue: { ref: doc.ref, title: doc.title, sourceUrl: input.url, countryId: input.countryId, origin: input.origin, vetted: input.vetted, textStatus: text.textStatus },
   });
   return doc;
 }

@@ -85,6 +85,20 @@ export const RECOMMENDATION_AREAS = {
 /** Number of workspaces created at setup. Countries are added/renamed in the admin area. */
 export const INITIAL_WORKSPACES = 6;
 
+// ── Insights ──────────────────────────────────────────────────────────────────
+
+/** Topics insights are organised by, in display order. */
+export const INSIGHT_THEMES: Record<string, string> = {
+  BUDGET: "Government budgets",
+  SPENDING: "Releases and spending",
+  DONORS: "Donor funding",
+  COMMODITIES: "Contraceptive commodities",
+  POLICY: "Commitments and plans",
+  MECHANISMS: "Financing mechanisms",
+  SUSTAINABILITY: "Sustainability and transition",
+  ACCOUNTABILITY: "Accountability and equity",
+};
+
 // ── Evidence ──────────────────────────────────────────────────────────────────
 
 export const THEMES = [

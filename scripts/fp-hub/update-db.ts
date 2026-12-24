@@ -104,6 +104,11 @@ async function main() {
     await db.query("BEGIN");
     try {
       await db.query(sql);
+      // Documents already accepted from the review list were vetted by that decision.
+      if (/ADD COLUMN\s+"vettedAt"/.test(sql)) {
+        const r = await db.query(`UPDATE "FpSourceDocument" d SET "vettedAt" = COALESCE(c."decidedAt", now()), "vettedById" = c."decidedById" FROM "FpCandidate" c WHERE c."documentId" = d.id AND c."status" = 'ACCEPTED' AND d."publicListed" AND NOT d."confidential"`);
+        console.log(`Already accepted documents marked as vetted: ${r.rowCount}`);
+      }
       await db.query("COMMIT");
     } catch (e) {
       await db.query("ROLLBACK");

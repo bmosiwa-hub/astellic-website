@@ -11,18 +11,15 @@
  * service (see ask.ts) and evidence entries. Answers must quote their sources;
  * the quotes are then checked against the text (checkSources).
  */
-import Anthropic from "@anthropic-ai/sdk";
 import type { BetaContentBlock, BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import * as z from "zod/v4";
-import { AiRunError, anthropic, fpAiModel } from "./ai-extract";
+import { AiRunError, aiErrorMessage, anthropic, fpAiModel } from "./ai-extract";
 import { DOC_TYPE_LABELS } from "./constants";
 
 function apiError(err: unknown): never {
-  if (err instanceof Anthropic.AuthenticationError) throw new AiRunError("The AI service rejected the server's credentials. An administrator needs to check ANTHROPIC_API_KEY.");
-  if (err instanceof Anthropic.RateLimitError) throw new AiRunError("The AI service is busy. Wait a minute and try again.");
-  if (err instanceof Anthropic.APIConnectionError) throw new AiRunError("Couldn't reach the AI service. Try again.");
-  if (err instanceof Anthropic.APIError) throw new AiRunError(`The AI service returned an error (${err.status ?? "unknown"}). Try again.`);
+  const message = aiErrorMessage(err);
+  if (message) throw new AiRunError(message);
   throw err;
 }
 

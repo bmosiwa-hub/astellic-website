@@ -4,13 +4,13 @@ import { fpHubIndexable } from "@/lib/fp-hub/public";
 export function generateMetadata(): Metadata {
   return {
     title: {
-      default: "Family Planning Financing Evidence Library | Astellic",
-      template: "%s | FP Financing Evidence | Astellic",
+      default: "Family Planning Financing Intelligence Hub | Astellic",
+      template: "%s | FP Financing Hub | Astellic",
     },
     description:
-      "Source documents on family planning financing, with links to the originals and the evidence Astellic's analysts have recorded and validated from them.",
+      "Insights on how family planning is financed, drawn from vetted evidence on budgets, spending, donor funding and contraceptive supplies, with every source shown.",
     openGraph: { siteName: "Astellic", type: "website" },
-    // Before launch: keep the library out of search engines (FP_HUB_INDEXING).
+    // Before launch: keep the hub out of search engines (FP_HUB_INDEXING).
     ...(fpHubIndexable() ? {} : { robots: { index: false, follow: false } }),
   };
 }

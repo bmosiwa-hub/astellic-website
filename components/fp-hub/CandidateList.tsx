@@ -21,7 +21,7 @@ export interface CandidateCard {
 
 type State = { kind: "idle" } | { kind: "busy" } | { kind: "rejecting"; reason: string } | { kind: "accepted"; ref: string; id: string } | { kind: "rejected" } | { kind: "error"; error: string };
 
-/** Documents found online, each with Accept (library + public site) and Reject. */
+/** Documents found online, each with Accept (vetted for analysis) and Reject. */
 export default function CandidateList({ items, base, docTypeLabels, canDecide }: { items: CandidateCard[]; base: string; docTypeLabels: Record<string, string>; canDecide: boolean }) {
   const [state, setState] = useState<Record<string, State>>({});
   // Accepted cards leave the server's list when the page refreshes; keep them here with their confirmation.
@@ -44,7 +44,7 @@ export default function CandidateList({ items, base, docTypeLabels, canDecide }:
   }
 
   const visible = [...accepted.filter((a) => !items.some((c) => c.id === a.id)), ...items].filter((c) => state[c.id]?.kind !== "rejected");
-  if (!visible.length) return <p className="text-sm text-brand-muted">Nothing waiting for review.</p>;
+  if (!visible.length) return <p className="text-sm text-brand-muted">Nothing waiting.</p>;
 
   return (
     <ol className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -88,7 +88,7 @@ export default function CandidateList({ items, base, docTypeLabels, canDecide }:
                       <Link href={`${base}/documents/${s.id}`} className="text-brand-teal hover:underline">
                         {s.ref}
                       </Link>{" "}
-                      and shown on the public site.
+                      and ready for analysis.
                     </p>
                   ) : s.kind === "rejecting" ? (
                     <div className="space-y-1.5">

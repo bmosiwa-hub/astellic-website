@@ -2863,6 +2863,8 @@ model FpCountry {
   procurementPlans     FpProcurementPlan[]
   commodityRecords     FpCommodityFinancingRecord[]
   candidates           FpCandidate[]
+  insightRuns          FpInsightRun[]
+  insights             FpInsight[]
   mechanismAssessments FpCountryMechanism[]
   roadmapAssessments   FpRoadmapAssessment[]
   stakeholders         FpStakeholder[]
@@ -2947,6 +2949,10 @@ model FpSourceDocument {
   publicListed        Boolean            @default(false)
   /// Cover image (first page or page preview) in the hub's private store.
   thumbnailPath       String?
+  /// When an administrator vetted this evidence. Only vetted evidence is analysed or shown publicly.
+  vettedAt            DateTime?
+  /// FpMember id of the administrator who vetted it.
+  vettedById          String?
   uploadedById        String
   uploadedBy          FpMember           @relation("FpDocUploader", fields: [uploadedById], references: [id])
   createdAt           DateTime           @default(now())
@@ -3531,6 +3537,72 @@ enum FpCandidateStatus {
 }
 
 /// One automatic (weekly) or manual deep search: several targeted searches.
+enum FpInsightKind {
+  FINDING
+  GAP
+}
+
+enum FpInsightStatus {
+  DRAFT
+  PUBLISHED
+  REJECTED
+  SUPERSEDED
+}
+
+/// One analysis of all vetted evidence for a country (or the global evidence when countryId is null).
+model FpInsightRun {
+  id          String            @id @default(cuid())
+  countryId   String?
+  country     FpCountry?        @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  status      FpDiscoveryStatus
+  batchId     String?
+  /// References of the documents sent for analysis, e.g. ["DOC-00001"].
+  docRefs     String[]          @default([])
+  model       String?
+  error       String?
+  /// FpMember id; null when started by the schedule.
+  startedById String?
+  startedAt   DateTime          @default(now())
+  finishedAt  DateTime?
+  insights    FpInsight[]
+
+  @@index([countryId, startedAt])
+}
+
+/// An insight generated from vetted evidence. Public only once an administrator publishes it.
+model FpInsight {
+  id          String          @id @default(cuid())
+  ref         String          @unique
+  runId       String
+  run         FpInsightRun    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  countryId   String?
+  country     FpCountry?      @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  kind        FpInsightKind   @default(FINDING)
+  /// One of INSIGHT_THEMES.
+  theme       String
+  headline    String
+  body        String
+  /// Why it matters for family planning financing.
+  implication String?
+  /// { title, unit, points: [{ label, valueText, value, ref, locator, quote }] }, checked against the sources.
+  chart       Json?
+  /// [{ ref, locator, quote, verified, problem }]
+  sources     Json
+  /// What the automatic checks could not confirm; shown to administrators.
+  warnings    String[]        @default([])
+  edited      Boolean         @default(false)
+  status      FpInsightStatus @default(DRAFT)
+  /// The published insight this one updates; superseded when this is published.
+  replacesRef String?
+  decidedById String?
+  decidedAt   DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([countryId, status])
+}
+
 model FpDiscoveryRun {
   id          String             @id @default(cuid())
   trigger     FpDiscoveryTrigger

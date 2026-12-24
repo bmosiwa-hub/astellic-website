@@ -109,15 +109,16 @@ merge into `master`; Vercel deploys to www.astellic.com.
 ## Smoke test
 
 - [ ] Astelfin and HP-Hub admin sign-in still work (shared sign-in code changed)
-- [ ] `/fp_financing_hub` shows the public library without sign-in
+- [ ] `/fp_financing_hub` shows the public hub without sign-in
 - [ ] `/fp_financing_hub/portal` while signed out redirects to the hub login
 - [ ] Your hub administrator signs in; dashboard shows 6 workspaces
 - [ ] While signed in to the hub, `/astelfin_26` and `/hp-hub/admin` refuse access
 - [ ] Documents: add a web-link document and open it
 - [ ] Upload a small PDF: works if `FP_HUB_BLOB_TOKEN` is set, otherwise a clear refusal
 - [ ] Reports: create a Malawi snapshot; export Word and PDF (marked DRAFT)
-- [ ] *New documents*: Run deep search now; accept one document, then find it
-      (with its cover) on the public library
+- [ ] *Vet evidence*: accept one document, then find it (with its cover) under
+      `/fp_financing_hub/sources`
+- [ ] *Insights*: Analyse now, publish one draft, then find it on `/fp_financing_hub`
 - [ ] https://www.astellic.com/robots.txt disallows `/fp_financing_hub/portal`
 - [ ] HP-Hub bulk upload still makes PDF thumbnails (PDF.js setup changed)
 
@@ -145,14 +146,16 @@ without a connection string set updates the **local** database only.)
 It applies additions only: if anything would be dropped or renamed it stops
 and changes nothing.
 
-## Weekly search: settings
+## Weekly search and analysis: settings
 
+- The Anthropic API account needs credit (platform.claude.com → Billing).
+  Without it, searches and analyses fail and say so.
 - `CRON_SECRET` (Production): any long random value. Vercel sends it with
   scheduled jobs; without it the weekly search refuses to run.
 - `FP_HUB_AI_ENABLED=true` (Production, and Preview to use the Deep search
   button there). Scheduled jobs run only on the production deployment.
 - Your account needs *May use AI* (Administration → Members) for the button.
-- `FP_HUB_INDEXING=true` only when the public library should appear in search
+- `FP_HUB_INDEXING=true` only when the public hub should appear in search
   engines.
 
 ## Fixed while preparing

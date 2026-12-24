@@ -8,7 +8,7 @@ import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { requireFpPage } from "@/lib/fp-hub/auth";
 import { DOC_TYPE_LABELS, EXTRACT_KIND_LABELS, FP_BASE_PATH, FP_PUBLIC_PATH, STATEMENT_LABELS, VALIDATION_LABELS } from "@/lib/fp-hub/constants";
 import { removeDocument, rereadText } from "@/lib/fp-hub/evidence-actions";
-import { setPublicListing } from "@/lib/fp-hub/discovery-actions";
+import { vetDocumentForm } from "@/lib/fp-hub/discovery-actions";
 import { effectiveValue, pubDate, valueLine } from "@/lib/fp-hub/evidence-queries";
 import { batchLabel, planBatches } from "@/lib/fp-hub/ai-check";
 import { fpAiConfigured } from "@/lib/fp-hub/ai-extract";
@@ -143,23 +143,23 @@ export default async function DocumentPage({
           )}
           <div className="mt-4 border-t border-gray-100 pt-3 text-xs">
             {doc.confidential ? (
-              <p className="text-brand-muted">Confidential: never shown on the public library.</p>
-            ) : doc.publicListed ? (
+              <p className="text-brand-muted">Confidential: never analysed for insights and never public.</p>
+            ) : doc.vettedAt ? (
               <p className="text-brand-muted">
-                Shown on the{" "}
+                Vetted {fmtDate(doc.vettedAt)}: used in analysis and listed as a{" "}
                 <a href={`${FP_PUBLIC_PATH}/sources/${doc.ref}`} className="text-brand-teal hover:underline">
-                  public library
-                </a>{" "}
-                (with validated evidence only).
+                  public source
+                </a>
+                .
               </p>
             ) : (
-              <p className="text-brand-muted">Not shown on the public library.</p>
+              <p className="text-brand-muted">Not vetted yet: not analysed and not public.</p>
             )}
-            {!doc.confidential && can(actor.role, "data.review") && (
-              <form action={setPublicListing} className="mt-1">
+            {!doc.confidential && can(actor.role, "evidence.vet") && (
+              <form action={vetDocumentForm} className="mt-1">
                 <input type="hidden" name="id" value={doc.id} />
-                <input type="hidden" name="on" value={doc.publicListed ? "0" : "1"} />
-                <button className="font-semibold text-brand-teal hover:underline">{doc.publicListed ? "Remove from the public library" : "Show on the public library"}</button>
+                <input type="hidden" name="on" value={doc.vettedAt ? "0" : "1"} />
+                <button className="font-semibold text-brand-teal hover:underline">{doc.vettedAt ? "Withdraw from analysis" : "Approve for analysis"}</button>
               </form>
             )}
           </div>

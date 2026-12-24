@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import PublicCover from "@/components/fp-hub/PublicCover";
 import { DOC_TYPE_LABELS, EXTRACT_KIND_LABELS, LOCATOR_LABELS, STATEMENT_LABELS } from "@/lib/fp-hub/constants";
 import { valueLine } from "@/lib/fp-hub/evidence-queries";
-import { fpPublicAvailable, getPublicDocument } from "@/lib/fp-hub/public";
+import { insightDocRefs } from "@/lib/fp-hub/insights";
+import { fpPublicAvailable, getPublicDocument, publicInsights } from "@/lib/fp-hub/public";
 
 export const dynamic = "force-dynamic";
 
@@ -21,12 +22,12 @@ export default async function PublicSourcePage({ params }: Props) {
   const doc = await getPublicDocument((await params).ref);
   if (!doc) notFound();
   const kind = DOC_TYPE_LABELS[doc.docType] ?? "Document";
-  const pending = doc._count.extracts;
+  const cited = (await publicInsights()).insights.filter((i) => insightDocRefs(i).includes(doc.ref));
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <Link href="/fp_financing_hub" className="text-xs font-semibold text-brand-teal hover:underline">
-        ← Evidence library
+      <Link href="/fp_financing_hub/sources" className="text-xs font-semibold text-brand-teal hover:underline">
+        ← Sources
       </Link>
       <div className="mt-4 grid gap-8 md:grid-cols-[200px_1fr]">
         <div className="max-w-[200px]">
@@ -42,7 +43,7 @@ export default async function PublicSourcePage({ params }: Props) {
             <dd className="text-gray-900">{doc.publicationYear ?? "Not stated"}</dd>
             <dt className="text-brand-muted">Country</dt>
             <dd className="text-gray-900">{doc.country?.name ?? "Global / several countries"}</dd>
-            <dt className="text-brand-muted">Library reference</dt>
+            <dt className="text-brand-muted">Reference</dt>
             <dd className="font-mono text-gray-900">{doc.ref}</dd>
           </dl>
           {doc.sourceUrl ? (
@@ -62,15 +63,28 @@ export default async function PublicSourcePage({ params }: Props) {
       </div>
 
       <section className="mt-12">
+        <h2 className="font-serif text-xl font-semibold text-brand-navy">Insights using this source</h2>
+        {cited.length === 0 ? (
+          <p className="mt-2 text-sm text-gray-700">None published yet.</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {cited.map((i) => (
+              <li key={i.id} className="text-sm">
+                <Link href={`/fp_financing_hub#${i.ref}`} className="font-semibold text-brand-navy hover:text-brand-teal hover:underline">
+                  {i.headline}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {doc.extracts.length > 0 && (
+      <section className="mt-12">
         <h2 className="font-serif text-xl font-semibold text-brand-navy">Validated findings</h2>
         <p className="mt-1 text-sm text-gray-700">
           Evidence recorded from this document by Astellic&rsquo;s analysts and checked by a reviewer against the source. Each shows where in the document it comes from.
         </p>
-        {doc.extracts.length === 0 ? (
-          <p className="mt-4 rounded border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
-            {pending > 0 ? "Findings from this document are being reviewed and will appear here once validated." : "No findings have been recorded from this document yet."}
-          </p>
-        ) : (
           <ol className="mt-5 space-y-4">
             {doc.extracts.map((e) => {
               const v = ((e.currentValue ?? e.originalValue) ?? {}) as Record<string, unknown>;
@@ -97,9 +111,8 @@ export default async function PublicSourcePage({ params }: Props) {
               );
             })}
           </ol>
-        )}
-        {doc.extracts.length > 0 && pending > 0 && <p className="mt-3 text-xs text-brand-muted">More findings from this document are being reviewed.</p>}
       </section>
+      )}
     </div>
   );
 }
