@@ -57,7 +57,7 @@ export async function acceptCandidate(id: string): Promise<DecisionResult> {
   }
 }
 
-export async function rejectCandidate(id: string, reason: string): Promise<DecisionResult> {
+export async function rejectCandidate(id: string): Promise<DecisionResult> {
   const c = await prisma.fpCandidate.findUnique({ where: { id: String(id) } });
   if (!c) return { ok: false, error: "That document is no longer in the list." };
   let actor;
@@ -68,10 +68,27 @@ export async function rejectCandidate(id: string, reason: string): Promise<Decis
   }
   const done = await prisma.fpCandidate.updateMany({
     where: { id: c.id, status: "PENDING" },
-    data: { status: "REJECTED", decidedById: actor.memberId, decidedAt: new Date(), rejectReason: String(reason ?? "").trim().slice(0, 500) || null },
+    data: { status: "REJECTED", decidedById: actor.memberId, decidedAt: new Date() },
   });
   if (!done.count) return { ok: false, error: "Someone else just decided on this document." };
-  await fpAudit(actor, { action: "UPDATE", entityType: "FpCandidate", entityId: c.id, detail: `Rejected ${c.url}${reason ? `: ${reason.slice(0, 200)}` : ""}` });
+  await fpAudit(actor, { action: "UPDATE", entityType: "FpCandidate", entityId: c.id, detail: `Rejected ${c.url}` });
+  revalidatePath(`${FP_BASE_PATH}/discovery`);
+  return { ok: true };
+}
+
+/** Puts a rejected document back in the list. */
+export async function undoReject(id: string): Promise<DecisionResult> {
+  const c = await prisma.fpCandidate.findUnique({ where: { id: String(id) } });
+  if (!c) return { ok: false, error: "That document is no longer in the hub." };
+  let actor;
+  try {
+    actor = await requireFp("evidence.vet", c.countryId);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  const done = await prisma.fpCandidate.updateMany({ where: { id: c.id, status: "REJECTED" }, data: { status: "PENDING", decidedById: null, decidedAt: null, rejectReason: null } });
+  if (!done.count) return { ok: false, error: "That document isn't rejected any more." };
+  await fpAudit(actor, { action: "UPDATE", entityType: "FpCandidate", entityId: c.id, detail: `Put back in the list after rejection: ${c.url}` });
   revalidatePath(`${FP_BASE_PATH}/discovery`);
   return { ok: true };
 }

@@ -149,3 +149,6 @@ export function matchScope<T extends { countryId: string | null; name: string }>
   if (!s) throw new ImportError(`The hub has no country called “${name.slice(0, 80)}” that you can use. Available: ${scopes.map((x) => x.name).join(", ")}.`);
   return s;
 }
+
+/** A country's name with its ISO 3166-1 alpha-3 code. */
+export const validCountry = (name: string, isoCode: string): boolean => /^\p{L}[\p{L} .,'’()-]{2,59}$/u.test(name) && name.toLowerCase() !== "global" && /^[A-Z]{3}$/.test(isoCode);

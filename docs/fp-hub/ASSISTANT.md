@@ -10,6 +10,9 @@ that computer is on with the Claude app open; missed work waits.
 - **Reads:** vetted, non-confidential evidence, and links the hub already has.
 - **Adds:** drafts, and unvetted sources under *Vet evidence*. Everything passes
   the same checks as the *Load files* page (IMPORT.md).
+- **Lists a country**, only when the owner asks for a search on one that isn't in
+  the hub (`add-country`). It stays unconfirmed, with currency and fiscal year
+  blank. The Monday search then covers it too.
 - **Can't:** vet, publish, reject, read confidential documents, or open the
   portal. A draft an administrator has edited is never replaced: that place
   waits until the draft is published or rejected.

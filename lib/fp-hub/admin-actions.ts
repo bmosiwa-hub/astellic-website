@@ -7,7 +7,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { fpAudit, requireFp } from "./auth";
-import { FP_BASE_PATH, WORKSPACE_SECTIONS } from "./constants";
+import { FP_BASE_PATH } from "./constants";
+import { newWorkspace } from "./countries";
 import { isFpRole } from "./permissions";
 
 const enc = encodeURIComponent;
@@ -55,18 +56,7 @@ export async function saveCountry(formData: FormData): Promise<void> {
 
 export async function addCountry(): Promise<void> {
   const actor = await requireFp("country.manage");
-  const count = await prisma.fpCountry.count();
-  let n = count + 1;
-  while (await prisma.fpCountry.findUnique({ where: { slotLabel: `Country ${n}` } })) n++;
-  const c = await prisma.fpCountry.create({
-    data: {
-      slotLabel: `Country ${n}`,
-      sortOrder: n,
-      notes: "Country not yet confirmed by the client.",
-      sections: { create: WORKSPACE_SECTIONS.map((s) => ({ sectionKey: s.key })) },
-    },
-  });
-  await fpAudit(actor, { action: "CREATE", entityType: "FpCountry", entityId: c.id, newValue: c });
+  const c = await newWorkspace(actor);
   revalidatePath(FP_BASE_PATH, "layout");
   go("/admin/countries", `ok=${enc(`${c.slotLabel} created.`)}#c-${c.id}`);
 }

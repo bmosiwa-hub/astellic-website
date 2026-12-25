@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { acceptCandidate, rejectCandidate } from "@/lib/fp-hub/discovery-actions";
-import { btnPrimary, btnSecondary, inputCls } from "./ui";
+import { acceptCandidate, rejectCandidate, undoReject } from "@/lib/fp-hub/discovery-actions";
+import { btnPrimary, btnSecondary } from "./ui";
+import { VettingNote, useVetting } from "./vetting";
 
 export interface CandidateCard {
   id: string;
@@ -19,39 +19,44 @@ export interface CandidateCard {
   found: string;
 }
 
-type State = { kind: "idle" } | { kind: "busy" } | { kind: "rejecting"; reason: string } | { kind: "accepted"; ref: string; id: string } | { kind: "rejected" } | { kind: "error"; error: string };
-
-/** Documents found online, each with Accept (vetted for analysis) and Reject. */
+/** Documents found online. Accept (vetted for analysis) and Reject take effect, and clear the card, on one click. */
 export default function CandidateList({ items, base, docTypeLabels, canDecide }: { items: CandidateCard[]; base: string; docTypeLabels: Record<string, string>; canDecide: boolean }) {
-  const [state, setState] = useState<Record<string, State>>({});
-  // Accepted cards leave the server's list when the page refreshes; keep them here with their confirmation.
-  const [accepted, setAccepted] = useState<CandidateCard[]>([]);
-  const set = (id: string, s: State) => setState((m) => ({ ...m, [id]: s }));
+  const { gone, errors, note, setNote, decide, restore } = useVetting();
 
-  async function accept(id: string) {
-    set(id, { kind: "busy" });
-    const r = await acceptCandidate(id).catch(() => ({ ok: false as const, error: "Couldn't reach the server." }));
-    if (r.ok) {
-      const card = items.find((c) => c.id === id);
-      if (card) setAccepted((a) => [card, ...a.filter((c) => c.id !== id)]);
-    }
-    set(id, r.ok ? { kind: "accepted", ref: r.ref!, id: r.id! } : { kind: "error", error: r.error });
+  async function undo(id: string) {
+    setNote(null);
+    const r = await undoReject(id).catch(() => ({ ok: false as const, error: "Couldn't reach the server." }));
+    if (r.ok) restore(id);
+    else setNote({ text: r.error });
   }
-  async function reject(id: string, reason: string) {
-    set(id, { kind: "busy" });
-    const r = await rejectCandidate(id, reason).catch(() => ({ ok: false as const, error: "Couldn't reach the server." }));
-    set(id, r.ok ? { kind: "rejected" } : { kind: "error", error: r.error });
-  }
+  const accept = (c: CandidateCard) =>
+    decide(c.id, () => acceptCandidate(c.id), (r) => ({
+      text: `Accepted: ${c.title}`,
+      action: (
+        <Link href={`${base}/documents/${r.id}`} className="font-semibold text-brand-teal hover:underline">
+          Open {r.ref}
+        </Link>
+      ),
+    }));
+  const reject = (c: CandidateCard) =>
+    decide(c.id, () => rejectCandidate(c.id), () => ({
+      text: `Rejected: ${c.title}`,
+      action: (
+        <button type="button" onClick={() => undo(c.id)} className="font-semibold text-brand-teal hover:underline">
+          Undo
+        </button>
+      ),
+    }));
 
-  const visible = [...accepted.filter((a) => !items.some((c) => c.id === a.id)), ...items].filter((c) => state[c.id]?.kind !== "rejected");
-  if (!visible.length) return <p className="text-sm text-brand-muted">Nothing waiting.</p>;
-
+  const visible = items.filter((c) => !gone.has(c.id));
   return (
-    <ol className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+    <>
+      <VettingNote note={note} />
+      {visible.length === 0 && <p className="text-sm text-brand-muted">Nothing waiting.</p>}
+      <ol className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
       {visible.map((c) => {
-        const s = state[c.id] ?? { kind: "idle" };
         return (
-          <li key={c.id} className={`flex gap-4 rounded border bg-white p-4 ${s.kind === "accepted" ? "border-green-300 bg-green-50/40" : "border-gray-200"}`}>
+          <li key={c.id} className="flex gap-4 rounded border border-gray-200 bg-white p-4">
             <a href={c.url} target="_blank" rel="noopener noreferrer" className="shrink-0" tabIndex={-1} aria-hidden>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/fp-hub/thumb/candidate/${c.id}`} alt="" loading="lazy" className="h-36 w-27 w-[108px] rounded border border-gray-200 bg-white object-cover object-top" />
@@ -82,50 +87,22 @@ export default function CandidateList({ items, base, docTypeLabels, canDecide }:
 
               {canDecide && (
                 <div className="pt-1">
-                  {s.kind === "accepted" ? (
-                    <p className="text-xs font-semibold text-green-800">
-                      Accepted as{" "}
-                      <Link href={`${base}/documents/${s.id}`} className="text-brand-teal hover:underline">
-                        {s.ref}
-                      </Link>{" "}
-                      and ready for analysis.
-                    </p>
-                  ) : s.kind === "rejecting" ? (
-                    <div className="space-y-1.5">
-                      <input
-                        autoFocus
-                        value={s.reason}
-                        onChange={(e) => set(c.id, { kind: "rejecting", reason: e.target.value })}
-                        placeholder="Reason (optional), e.g. not about FP financing"
-                        className={`${inputCls} h-8 text-xs`}
-                        maxLength={500}
-                      />
-                      <div className="flex gap-2">
-                        <button type="button" onClick={() => reject(c.id, s.reason)} className={`${btnPrimary} h-8 px-3 text-xs`}>
-                          Reject
-                        </button>
-                        <button type="button" onClick={() => set(c.id, { kind: "idle" })} className={`${btnSecondary} h-8 px-3 text-xs`}>
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" disabled={s.kind === "busy"} onClick={() => accept(c.id)} className={`${btnPrimary} h-8 px-3 text-xs`}>
-                        {s.kind === "busy" ? "Working…" : "Accept"}
-                      </button>
-                      <button type="button" disabled={s.kind === "busy"} onClick={() => set(c.id, { kind: "rejecting", reason: "" })} className={`${btnSecondary} h-8 px-3 text-xs`}>
-                        Reject
-                      </button>
-                    </div>
-                  )}
-                  {s.kind === "error" && <p className="mt-1 text-xs text-red-700">{s.error}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => accept(c)} className={`${btnPrimary} h-8 px-3 text-xs`}>
+                      Accept
+                    </button>
+                    <button type="button" onClick={() => reject(c)} className={`${btnSecondary} h-8 px-3 text-xs`}>
+                      Reject
+                    </button>
+                  </div>
+                  {errors[c.id] && <p className="mt-1 text-xs text-red-700">{errors[c.id]}</p>}
                 </div>
               )}
             </div>
           </li>
         );
       })}
-    </ol>
+      </ol>
+    </>
   );
 }

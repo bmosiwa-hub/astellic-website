@@ -8,6 +8,7 @@
  *   node scripts/fp-hub/assistant.mjs search         saves the brief for the weekly search to a file
  *   node scripts/fp-hub/assistant.mjs check <file>   checks a result, saves nothing
  *   node scripts/fp-hub/assistant.mjs send <file>    adds it to the hub as drafts or unvetted sources
+ *   node scripts/fp-hub/assistant.mjs add-country "<name>" <ISO code>   lists a country, only when the owner asks
  *   node scripts/fp-hub/assistant.mjs nothing-new "<item>" [preparedAt]
  *
  * The key stays in ~/.fp-hub on this computer. Vercel gets only its SHA-256.
@@ -84,8 +85,9 @@ try {
   else if (cmd === "get") save(need("the item"), await call(`?item=${encodeURIComponent(arg)}`));
   else if (cmd === "search") save("weekly-search", await call("?search=1"));
   else if (cmd === "check" || cmd === "send") show(await call(cmd === "send" ? "?save=1" : "", readFileSync(resolve(need("the file")), "utf8")));
+  else if (cmd === "add-country") show(await call("?save=1", JSON.stringify({ fpHub: "country", name: need("the country's name"), isoCode: extra })));
   else if (cmd === "nothing-new") show(await call("?save=1", JSON.stringify({ fpHub: "nothing-new", item: need("the item"), preparedAt: extra })));
-  else throw new Error("Use: connect, list, get, search, check, send or nothing-new.");
+  else throw new Error("Use: connect, list, get, search, check, send, add-country or nothing-new.");
 } catch (e) {
   console.error(e.cause?.code ? `Couldn't reach the hub (${e.cause.code}).` : e.message);
   process.exitCode = 1;

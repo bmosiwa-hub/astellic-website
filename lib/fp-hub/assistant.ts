@@ -3,12 +3,14 @@
  *
  * The task asks what needs doing, gets the evidence, and sends files back. It
  * uses the same evidence files and the same checks as the "Load files" page, so
- * it can only add drafts and unvetted sources. It can't vet, publish, reject or
+ * it can only add drafts, unvetted sources and, when the owner asks for a country
+ * that isn't listed, that country's workspace. It can't vet, publish, reject or
  * delete decided work, and confidential documents are never in what it reads.
  */
 import { fpDb as prisma } from "@/lib/fp-hub/db";
 import { fpAudit, type FpActor } from "./auth";
 import { DOC_TYPE_LABELS } from "./constants";
+import { ensureCountry } from "./countries";
 import { buildTasks, knownUrls, namedCountries } from "./discovery";
 import { ImportError, MAX_SOURCES, parseImport } from "./import-format";
 import { VETTED_WHERE, evidencePack, insightScopes, scopeStates } from "./insight-engine";
@@ -131,8 +133,8 @@ async function nothingNew(item: string, preparedAt: Date): Promise<void> {
 }
 
 /** Takes a file from the scheduled task. `save: false` only reports what would happen. */
-export async function assistantFile(text: string, save: boolean): Promise<LoadResult | { closed: string }> {
-  let body: { fpHub?: unknown; item?: unknown; preparedAt?: unknown } | null = null;
+export async function assistantFile(text: string, save: boolean): Promise<LoadResult | { closed: string } | { country: string; created: boolean; saved: boolean }> {
+  let body: { fpHub?: unknown; item?: unknown; preparedAt?: unknown; name?: unknown; isoCode?: unknown } | null = null;
   try {
     body = JSON.parse(text);
   } catch {
@@ -142,6 +144,10 @@ export async function assistantFile(text: string, save: boolean): Promise<LoadRe
     const item = String(body.item ?? "");
     if (save) await nothingNew(item, new Date(String(body.preparedAt ?? "")));
     return { closed: item };
+  }
+  if (body?.fpHub === "country") {
+    const r = await ensureCountry(CLAUDE, String(body.name ?? ""), String(body.isoCode ?? ""), save);
+    return { country: r.name, created: r.created, saved: save };
   }
   const file = parseImport(text);
   if (save && file.fpHub === "insights") {
